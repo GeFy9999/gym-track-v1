@@ -1017,9 +1017,22 @@
     },
     "myRecords": "My records",
     "recordsHint": "These are the exercises you follow with the trophy 🏆. Change them from the Exercises page.",
+    "recordsHintHeaviest": "Your heaviest lifts. Follow an exercise with the trophy 🏆 to choose which ones show.",
     "noRecords": "Your records will show up here. Follow an exercise with the trophy 🏆 to feature it.",
     "noRecordsCta": "Pick my exercises",
     "loadError": "Couldn't load your profile. Check your connection.",
+    "charts": {
+      "title": "My charts",
+      "add": "Add",
+      "addFirst": "Add a chart",
+      "remove": "Remove this chart",
+      "empty": "Follow your progress on the exercises you choose: add their chart here.",
+      "pickTitle": "Add a chart",
+      "searchPlaceholder": "Search an exercise…",
+      "noOptions": "Finish a workout with weights to add a chart.",
+      "noResults": "No exercise matches.",
+      "error": "Something went wrong. Try again."
+    },
     "menu": {
       "open": "Open the menu",
       "close": "Close the menu",

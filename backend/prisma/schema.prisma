@@ -27,6 +27,7 @@ model User {
   exerciseLoadingTypes    ExerciseLoadingType[]
   customExercises         Exercise[]
   exercisePresets         ExercisePreset[]
+  profileCharts           ProfileChart[]
   recoveryEmail           String?
   weightUnit              String                @default("lb")
   restTimerSeconds        Int                   @default(120)
@@ -143,6 +144,7 @@ model Exercise {
   notes                ExerciseNote[]
   loadingTypeOverrides ExerciseLoadingType[]
   presetItems          ExercisePresetItem[]
+  profileCharts        ProfileChart[]
 
   @@index([exerciseDbId])
   @@index([userId])
@@ -276,5 +278,21 @@ model ExercisePresetItem {
   exercise Exercise       @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
 
   @@index([presetId])
+  @@index([exerciseId])
+}
+
+// A progress chart the user chose to show on their profile page (an
+// exercise's heaviest set per session), in the order they added them.
+model ProfileChart {
+  id         String   @id @default(uuid())
+  userId     String
+  exerciseId String
+  createdAt  DateTime @default(now())
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // An exercise going away (a deleted custom exercise) just drops its chart.
+  exercise Exercise @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, exerciseId])
   @@index([exerciseId])
 }

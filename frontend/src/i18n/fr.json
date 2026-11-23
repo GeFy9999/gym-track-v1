@@ -1017,9 +1017,22 @@
     },
     "myRecords": "Mes records",
     "recordsHint": "Ce sont les exercices que tu suis avec le trophée 🏆. Change-les depuis la page Exercices.",
+    "recordsHintHeaviest": "Tes charges les plus lourdes. Suis un exercice avec le trophée 🏆 pour choisir lesquels afficher.",
     "noRecords": "Tes records apparaîtront ici. Suis un exercice avec le trophée 🏆 pour le mettre en avant.",
     "noRecordsCta": "Choisir mes exercices",
     "loadError": "Impossible de charger ton profil. Vérifie ta connexion.",
+    "charts": {
+      "title": "Mes graphiques",
+      "add": "Ajouter",
+      "addFirst": "Ajouter un graphique",
+      "remove": "Retirer ce graphique",
+      "empty": "Suis ta progression sur les exercices de ton choix : ajoute leur graphique ici.",
+      "pickTitle": "Ajouter un graphique",
+      "searchPlaceholder": "Rechercher un exercice…",
+      "noOptions": "Termine une séance avec des charges pour pouvoir ajouter un graphique.",
+      "noResults": "Aucun exercice ne correspond.",
+      "error": "Une erreur est survenue. Réessaie."
+    },
     "menu": {
       "open": "Ouvrir le menu",
       "close": "Fermer le menu",

@@ -19,13 +19,9 @@ import { prisma } from "../prisma.js";
 import { getSessionOwnerId } from "../repositories/databaseRepository.js";
 import { sendServerError } from "../utils/errorResponse.js";
 import { optionalString } from "../utils/requestBody.js";
+import { freeHistoryCutoff } from "../utils/freeHistory.js";
 
 export const sessionsRouter = express.Router();
-
-// Free users only get the last 90 days of history.
-const FREE_HISTORY_DAYS = 90;
-const freeHistoryCutoff = () =>
-  new Date(Date.now() - FREE_HISTORY_DAYS * 24 * 60 * 60 * 1000);
 
 // GET /api/sessions/me/records
 sessionsRouter.get(

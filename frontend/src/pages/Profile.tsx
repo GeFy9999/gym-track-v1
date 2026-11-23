@@ -1,11 +1,18 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Crown, Menu, Trophy } from "lucide-react";
+import { Crown, LineChart, Menu, Plus, Trophy, X } from "lucide-react";
+import { API_URL } from "../lib/api";
 import { cachedJson } from "../lib/cachedFetch";
 import { getDateLocale } from "../i18n";
 import { getMuscleGroupLabel } from "../utils/muscleGroupLabel";
+import { useOnlineStatus } from "../hooks/useOnlineStatus";
+import { useToast } from "../hooks/useToast";
 import ProfileMenu from "../components/profile/ProfileMenu";
+import RecordCard from "../components/profile/RecordCard";
+import ChartPickerSheet from "../components/profile/ChartPickerSheet";
+import ProgressLineChart from "../components/charts/ProgressLineChart";
+import Toast from "../components/Toast";
 
 type Profile = {
   id: string;
@@ -20,7 +27,36 @@ type Profile = {
     muscleGroup: string;
     weight: number;
   }[];
+  recordsSource: "tracked" | "heaviest";
+  charts: {
+    exerciseId: string;
+    name: string;
+    muscleGroup: string;
+    points: { date: string; weight: number }[];
+    lockedCount: number;
+  }[];
 };
+
+const MAX_CHARTS = 6;
+
+// Adds or removes a chart; the server answers with the updated profile.
+async function changeCharts(method: "POST" | "DELETE", exerciseId: string) {
+  const res = await fetch(
+    method === "POST"
+      ? `${API_URL}/profile/charts`
+      : `${API_URL}/profile/charts/${encodeURIComponent(exerciseId)}`,
+    {
+      method,
+      headers: {
+        Authorization: `Bearer ${localStorage.getItem("token")}`,
+        ...(method === "POST" ? { "Content-Type": "application/json" } : {}),
+      },
+      body: method === "POST" ? JSON.stringify({ exerciseId }) : undefined,
+    },
+  );
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return (await res.json()) as Profile;
+}
 
 const initialsOf = (name: string) =>
   name
@@ -46,6 +82,10 @@ export default function ProfilePage() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [failed, setFailed] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [pickingChart, setPickingChart] = useState(false);
+  const [removing, setRemoving] = useState<string | null>(null);
+  const isOnline = useOnlineStatus();
+  const { toast, closingToast, showToast } = useToast();
   const fallback = storedUser();
   const name = profile?.name ?? fallback.name;
   const isPro = profile?.isPro ?? fallback.isPro;
@@ -59,6 +99,39 @@ export default function ProfilePage() {
         setFailed(true);
       });
   }, []);
+
+  const needsConnection = () => {
+    if (isOnline) return false;
+    showToast(t("offline.needsConnection"));
+    return true;
+  };
+
+  const openChartPicker = () => {
+    if (!needsConnection()) setPickingChart(true);
+  };
+
+  const addChart = async (exerciseId: string) => {
+    if (needsConnection()) return;
+    try {
+      setProfile(await changeCharts("POST", exerciseId));
+    } catch (err) {
+      console.error(err);
+      showToast(t("profilePage.charts.error"));
+    }
+  };
+
+  const removeChart = async (exerciseId: string) => {
+    if (needsConnection() || removing) return;
+    setRemoving(exerciseId);
+    try {
+      setProfile(await changeCharts("DELETE", exerciseId));
+    } catch (err) {
+      console.error(err);
+      showToast(t("profilePage.charts.error"));
+    } finally {
+      setRemoving(null);
+    }
+  };
 
   const stats = profile
     ? [
@@ -165,32 +238,102 @@ export default function ProfilePage() {
           <>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
               {profile.records.map((r) => (
-                <button
+                <RecordCard
                   key={r.exerciseId}
+                  record={r}
+                  unit={profile.weightUnit}
                   onClick={() => navigate(`/exercise/${r.exerciseId}`)}
-                  className="bg-[#ece7dd] rounded-[24px] p-4 text-left shadow-sm active:scale-[0.98] transition-transform flex flex-col min-h-[7.5rem]"
-                >
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#c9552c]">
-                    {getMuscleGroupLabel(r.muscleGroup, t)}
-                  </p>
-                  <p className="text-xs font-bold uppercase text-gray-900 leading-tight mt-1 line-clamp-2">
-                    {r.name}
-                  </p>
-                  <p className="mt-auto pt-2 text-2xl font-black text-gray-900 leading-none">
-                    {r.weight}
-                    <span className="text-xs font-bold text-gray-500 ml-1">
-                      {profile.weightUnit}
-                    </span>
-                  </p>
-                </button>
+                />
               ))}
             </div>
             <p className="text-[11px] text-gray-500 text-center mt-3 px-6">
-              {t("profilePage.recordsHint")}
+              {profile.recordsSource === "tracked"
+                ? t("profilePage.recordsHint")
+                : t("profilePage.recordsHintHeaviest")}
             </p>
           </>
         )}
       </div>
+
+      {profile && (
+        <div className="px-page mt-8">
+          <div className="flex items-center justify-between mb-3 px-1">
+            <p className="text-xs font-bold text-gray-900 uppercase tracking-widest">
+              {t("profilePage.charts.title")}
+            </p>
+            {profile.charts.length > 0 && profile.charts.length < MAX_CHARTS && (
+              <button
+                onClick={openChartPicker}
+                className="flex items-center gap-1 text-xs font-bold uppercase tracking-wide text-[#c9552c]"
+              >
+                <Plus size={14} /> {t("profilePage.charts.add")}
+              </button>
+            )}
+          </div>
+
+          {profile.charts.length === 0 ? (
+            <div className="border border-dashed border-[#c9552c]/40 rounded-[24px] px-5 py-6 text-center">
+              <LineChart size={22} className="text-[#c9552c] mx-auto mb-2" />
+              <p className="text-sm text-gray-600 mb-4">{t("profilePage.charts.empty")}</p>
+              <button
+                onClick={openChartPicker}
+                className="bg-[#191714] text-white text-xs font-bold uppercase tracking-wide rounded-full px-5 py-2.5 active:scale-[0.97] transition-transform"
+              >
+                {t("profilePage.charts.addFirst")}
+              </button>
+            </div>
+          ) : (
+            <div className="space-y-3 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-3">
+              {profile.charts.map((c) => (
+                <div
+                  key={c.exerciseId}
+                  className="bg-white border border-gray-200 rounded-[24px] p-4 shadow-sm"
+                >
+                  <div className="flex items-center justify-between mb-2">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#c9552c]">
+                      {getMuscleGroupLabel(c.muscleGroup, t)}
+                    </p>
+                    <button
+                      onClick={() => removeChart(c.exerciseId)}
+                      disabled={removing === c.exerciseId}
+                      aria-label={t("profilePage.charts.remove")}
+                      className="w-7 h-7 -mr-1 -mt-1 rounded-full flex items-center justify-center text-gray-400 active:bg-black/5 disabled:opacity-50"
+                    >
+                      <X size={15} />
+                    </button>
+                  </div>
+                  <ProgressLineChart
+                    title={c.name}
+                    subtitle={t("exerciseDetail.heaviestSet", { unit: profile.weightUnit })}
+                    unit={profile.weightUnit}
+                    points={c.points.map((p) => ({ date: p.date, value: p.weight }))}
+                    locked={
+                      c.lockedCount > 0
+                        ? {
+                            count: c.lockedCount,
+                            label: t("exerciseDetail.weightFreeLimit"),
+                            buttonLabel: "Pro",
+                            onUnlock: () => navigate("/upgrade"),
+                          }
+                        : undefined
+                    }
+                  />
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {pickingChart && profile && (
+        <ChartPickerSheet
+          exclude={profile.charts.map((c) => c.exerciseId)}
+          onPick={addChart}
+          onClose={() => setPickingChart(false)}
+        />
+      )}
+
+      {toast && <Toast message={toast} closing={closingToast} />}
 
       {menuOpen && (
         <ProfileMenu
