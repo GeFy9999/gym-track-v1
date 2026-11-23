@@ -14,6 +14,7 @@ import { FullPageSpinner } from "./components/Spinner";
 import { Capacitor } from "@capacitor/core";
 import { App as CapacitorApp } from "@capacitor/app";
 import { syncLoyaltyReminders } from "./lib/loyaltyReminders";
+import { cancelActivityReminders } from "./lib/activityReminders";
 import { lazyPage } from "./lib/lazyPage";
 import AnalyticsConsent from "./components/AnalyticsConsent";
 import { clearLocalStorageKeepingConsent, trackScreen } from "./lib/analytics";
@@ -138,6 +139,7 @@ function checkSessionOnce(token: string): Promise<"ok" | "expired"> {
       if (res.status === 401 || res.status === 403) {
         // The session really is over (expired / revoked token).
         syncLoyaltyReminders(null);
+        cancelActivityReminders();
         clearLocalStorageKeepingConsent();
         return "expired";
       }

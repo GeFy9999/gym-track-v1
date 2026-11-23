@@ -558,6 +558,9 @@
     "toastRestTimerUpdated": "Minuteur de repos mis à jour",
     "restTimerAutoAria": "Activer le minuteur de repos automatique",
     "barModeAria": "Activer la saisie selon le type de chargement",
+    "remindersTitle": "Rappels d'entraînement",
+    "remindersDesc": "Une notif si une séance reste ouverte ou après quelques jours sans entraînement",
+    "remindersAria": "Activer les rappels d'entraînement",
     "tour": {
       "account": {
         "title": "Compte",
@@ -939,5 +942,19 @@
     "saved": "Preset enregistré",
     "deleted": "Preset supprimé",
     "switched": "Preset « {{name}} » chargé"
+  },
+  "reminders": {
+    "unfinished1Title": "Ta séance est encore ouverte 💪",
+    "unfinished1Body": "Tu as oublié de la terminer ? Viens la clôturer pour garder ton historique et tes records à jour.",
+    "unfinished2Title": "Séance pas terminée",
+    "unfinished2Body": "Tes séries sont enregistrées, il ne reste qu'à appuyer sur « Terminer la séance ».",
+    "idle1Title": "Je suis toujours là 👋",
+    "idle1Body": "Entre tes séances, je garde tes progrès au chaud. On repart quand tu veux ?",
+    "idle2Title": "Ça fait quelques jours…",
+    "idle2Body": "Tes muscles se sont reposés. Une petite séance aujourd'hui pour garder le rythme ?",
+    "idle3Title": "Ton prochain record t'attend 🏋️",
+    "idle3Body": "Chaque séance compte. Ouvre GymsTrack et lance ta prochaine séance.",
+    "idle4Title": "On garde la série ?",
+    "idle4Body": "La régularité fait toute la différence. Je suis prêt à tracker ta prochaine séance."
   }
 }

@@ -59,6 +59,7 @@ import { cachedJson } from "../lib/cachedFetch";
 import { useOnlineStatus } from "../hooks/useOnlineStatus";
 import { FullPageSpinner } from "../components/Spinner";
 import { markExercisesFinished } from "../utils/finishedExercises";
+import { touchWorkoutActivity } from "../lib/activityReminders";
 import type {
   SetData,
   SessionExercise,
@@ -587,6 +588,7 @@ export default function SessionPage() {
 
   const toggleSetCompleted = (set: SetData, se: SessionExercise) => {
     const nextCompleted = !set.completed;
+    if (nextCompleted) touchWorkoutActivity();
 
     setSession((prev) => {
       if (!prev) return prev;

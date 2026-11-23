@@ -558,6 +558,9 @@
     "toastRestTimerUpdated": "Rest timer updated",
     "restTimerAutoAria": "Enable the automatic rest timer",
     "barModeAria": "Enable loading-type inputs",
+    "remindersTitle": "Workout reminders",
+    "remindersDesc": "A notification if a workout is left open or after a few days without training",
+    "remindersAria": "Enable workout reminders",
     "tour": {
       "account": {
         "title": "Account",
@@ -939,5 +942,19 @@
     "saved": "Preset saved",
     "deleted": "Preset deleted",
     "switched": "Preset “{{name}}” loaded"
+  },
+  "reminders": {
+    "unfinished1Title": "Your workout is still open 💪",
+    "unfinished1Body": "Forgot to finish it? Wrap it up to keep your history and records up to date.",
+    "unfinished2Title": "Workout not finished",
+    "unfinished2Body": "Your sets are saved, all that's left is tapping \"Finish session\".",
+    "idle1Title": "Still here 👋",
+    "idle1Body": "Between your workouts, I keep your progress safe. Ready when you are.",
+    "idle2Title": "It's been a few days…",
+    "idle2Body": "Your muscles are rested. A quick workout today to keep the rhythm?",
+    "idle3Title": "Your next PR is waiting 🏋️",
+    "idle3Body": "Every workout counts. Open GymsTrack and start your next one.",
+    "idle4Title": "Keep the streak going?",
+    "idle4Body": "Consistency makes all the difference. I'm ready to track your next workout."
   }
 }

@@ -7,6 +7,7 @@ import { API_URL } from "../lib/api";
 import { useIsPro } from "./useIsPro";
 import { useRestTimerContext } from "../contexts/RestTimerContext";
 import { syncLoyaltyReminders } from "../lib/loyaltyReminders";
+import { cancelActivityReminders } from "../lib/activityReminders";
 import { clearLocalStorageKeepingConsent, resetAnalytics } from "../lib/analytics";
 import { formatMoney, getCachedStorePrices } from "../lib/storePrices";
 
@@ -134,6 +135,7 @@ export function useProfileSettings() {
   const handleLogout = () => {
     stopRestTimer();
     syncLoyaltyReminders(null); // this phone must not remind a signed-out account
+    cancelActivityReminders();
     localStorage.removeItem("token");
     localStorage.removeItem("user");
     localStorage.removeItem("weightSnooze");
@@ -173,6 +175,7 @@ export function useProfileSettings() {
         headers: { Authorization: `Bearer ${token}` },
       });
       syncLoyaltyReminders(null);
+      cancelActivityReminders();
       resetAnalytics();
       clearLocalStorageKeepingConsent();
       navigate("/login");

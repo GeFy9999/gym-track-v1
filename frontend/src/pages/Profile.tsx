@@ -26,7 +26,13 @@ import {
   Moon,
   Star,
   BarChart3,
+  Bell,
 } from "lucide-react";
+import { Capacitor } from "@capacitor/core";
+import {
+  activityRemindersEnabled,
+  setActivityRemindersEnabled,
+} from "../lib/activityReminders";
 import { getDateLocale } from "../i18n";
 import { useProfileSettings } from "../hooks/useProfileSettings";
 import {
@@ -108,6 +114,12 @@ export default function ProfilePage() {
     handleBarbellModeEnabled,
     formatRestTimer,
   } = useProfileSettings();
+  const [remindersOn, setRemindersOn] = useState(activityRemindersEnabled);
+  const toggleReminders = () => {
+    const next = !remindersOn;
+    setRemindersOn(next);
+    void setActivityRemindersEnabled(next);
+  };
 
   return (
     <div className="pb-28 bg-[#faf6f1] min-h-screen">
@@ -631,7 +643,7 @@ export default function ProfilePage() {
           <ChevronRight size={16} className="text-[#c9552c]" />
         </button>
 
-        <div className="w-full flex items-center gap-3 px-4 py-4">
+        <div className="w-full flex items-center gap-3 px-4 py-4 border-b border-black/5 last:border-b-0">
           <div className="icon-tile w-9 h-9 rounded-xl bg-white/60 flex items-center justify-center flex-shrink-0">
             <Dumbbell size={16} className="text-[#c9552c]" />
           </div>
@@ -666,6 +678,35 @@ export default function ProfilePage() {
             />
           </button>
         </div>
+
+        {Capacitor.isNativePlatform() && (
+          <div className="w-full flex items-center gap-3 px-4 py-4">
+            <div className="icon-tile w-9 h-9 rounded-xl bg-white/60 flex items-center justify-center flex-shrink-0">
+              <Bell size={16} className="text-[#c9552c]" />
+            </div>
+            <div className="flex-1 text-left">
+              <p className="text-sm font-bold text-gray-900 uppercase">
+                {t("profile.remindersTitle")}
+              </p>
+              <p className="text-xs text-gray-500 mt-0.5">
+                {t("profile.remindersDesc")}
+              </p>
+            </div>
+            <button
+              onClick={toggleReminders}
+              className={`w-11 h-6 rounded-full relative flex-shrink-0 transition-colors ${
+                remindersOn ? "bg-[#3a9e6e]" : "bg-gray-300"
+              }`}
+              aria-label={t("profile.remindersAria")}
+            >
+              <span
+                className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white stay-light shadow transition-transform ${
+                  remindersOn ? "translate-x-5" : "translate-x-0"
+                }`}
+              />
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Confidentialité */}
