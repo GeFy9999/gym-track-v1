@@ -1,19 +1,27 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Check, Dumbbell, Play, Plus, Search, Trash2 } from "lucide-react";
+import {
+  Check,
+  Dumbbell,
+  HeartPulse,
+  Play,
+  Plus,
+  Search,
+  Trash2,
+} from "lucide-react";
 import { API_URL } from "../lib/api";
 import { cachedJson } from "../lib/cachedFetch";
 import { openGroupSession } from "../lib/openGroupSession";
 import { getMuscleGroupLabel } from "../utils/muscleGroupLabel";
-import { getMuscleGroupImage } from "../utils/muscleGroupImage";
+import { CARDIO_GROUP, getMuscleGroupImage } from "../utils/muscleGroupImage";
 import { useToast } from "../hooks/useToast";
 import { useOnlineStatus } from "../hooks/useOnlineStatus";
 import type { PresetExercise } from "../hooks/useExercisePresets";
 import BottomSheet from "../components/BottomSheet";
 import Toast from "../components/Toast";
 
-type Goal = "hypertrophy" | "strength" | "endurance";
+type Goal = "hypertrophy" | "strength" | "endurance" | "hiit" | "conditioning";
 
 type HubPreset = {
   key: string;
@@ -29,7 +37,13 @@ type HubPreset = {
 
 type Filter = "all" | Goal | "added";
 
-const GOALS: Goal[] = ["hypertrophy", "strength", "endurance"];
+const GOALS: Goal[] = [
+  "hypertrophy",
+  "strength",
+  "endurance",
+  "hiit",
+  "conditioning",
+];
 
 // One color per goal, the same in both themes (inline, so the dark theme's
 // remapping leaves them alone).
@@ -37,6 +51,8 @@ const GOAL_COLORS: Record<Goal, string> = {
   hypertrophy: "#c9552c",
   strength: "#191714",
   endurance: "#3a9e6e",
+  hiit: "#2f5d8a",
+  conditioning: "#6b4c9a",
 };
 
 // Lowercase, no accents: "épaules" matches "epaules".
@@ -47,9 +63,11 @@ const normalize = (s: string) =>
     .toLowerCase();
 
 const formatRest = (seconds: number) =>
-  seconds >= 60
+  seconds === 0
+    ? "—"
+    : seconds >= 60
     ? `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`
-    : `${seconds}s`;
+    : `${seconds} s`;
 
 function ExerciseThumb({ exercise }: { exercise: PresetExercise }) {
   const [failed, setFailed] = useState(false);
@@ -278,13 +296,18 @@ export default function PresetHub() {
                   className="relative aspect-square rounded-[28px] overflow-hidden shadow-md ring-1 ring-white/10 cursor-pointer active:scale-[0.97] transition-transform select-none"
                   style={{ background: color }}
                 >
-                  {image && (
+                  {image ? (
                     <img
                       src={image}
                       alt=""
                       className="absolute -right-4 -bottom-3 w-[72%] h-[72%] object-contain opacity-90 pointer-events-none"
                     />
-                  )}
+                  ) : p.muscleGroup === CARDIO_GROUP ? (
+                    <HeartPulse
+                      strokeWidth={1.4}
+                      className="absolute -right-3 -bottom-3 w-[62%] h-[62%] text-white/30 pointer-events-none"
+                    />
+                  ) : null}
                   {/* Keeps the name readable over the illustration. */}
                   <div
                     className="absolute inset-0 pointer-events-none"
@@ -293,7 +316,7 @@ export default function PresetHub() {
                     }}
                   />
 
-                  <span className="absolute top-3.5 left-3.5 text-[10px] font-bold uppercase tracking-wider bg-white/20 text-white px-2.5 py-1 rounded-full">
+                  <span className="absolute top-3.5 left-3.5 max-w-[calc(100%-4.25rem)] truncate text-[10px] font-bold uppercase tracking-wider bg-white/20 text-white px-2.5 py-1 rounded-full">
                     {goalLabel(p.goal)}
                   </span>
 
@@ -327,7 +350,7 @@ export default function PresetHub() {
                       {t("presets.exercisesCount", { count: p.exercises.length })}
                     </p>
                     <p className="text-[11px] font-bold uppercase text-white/75">
-                      {p.sets} × {p.reps}
+                      {p.sets > 1 ? `${p.sets} × ${p.reps}` : p.reps}
                     </p>
                   </div>
                 </div>
@@ -356,7 +379,12 @@ export default function PresetHub() {
                 <div className="grid grid-cols-3 gap-2 mb-4">
                   {[
                     [t("presetsHub.sets"), String(p.sets)],
-                    [t("presetsHub.reps"), p.reps],
+                    [
+                      p.muscleGroup === CARDIO_GROUP
+                        ? t("presetsHub.duration")
+                        : t("presetsHub.reps"),
+                      p.reps,
+                    ],
                     [t("presetsHub.rest"), formatRest(p.restSeconds)],
                   ].map(([label, value]) => (
                     <div key={label} className="bg-[#ece7dd] rounded-2xl py-2.5 text-center">

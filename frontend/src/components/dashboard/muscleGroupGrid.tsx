@@ -1,12 +1,15 @@
 import { useNavigate } from "react-router-dom";
 import { useEffect, useState, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { Check } from "lucide-react";
+import { Check, HeartPulse } from "lucide-react";
 import { cachedJson } from "../../lib/cachedFetch";
 import { openGroupSession } from "../../lib/openGroupSession";
 import { getLocalOnlySessions } from "../../lib/localSessions";
 import { getMuscleGroupLabel } from "../../utils/muscleGroupLabel";
-import { getMuscleGroupImage } from "../../utils/muscleGroupImage";
+import {
+  CARDIO_GROUP,
+  getMuscleGroupImage,
+} from "../../utils/muscleGroupImage";
 import { hasSetData } from "../../utils/trackingType";
 import { getFinishedExerciseSessionIds } from "../../utils/finishedExercises";
 
@@ -130,7 +133,13 @@ export default function MuscleGroupsCards({
 
   useEffect(() => {
     if (groups.length === 0) return;
-    onWeekSummaryChange?.(completedGroups.size, groups.length);
+    // Cardio is a bonus: it doesn't count toward the week's muscle groups,
+    // so skipping it never lowers the ring.
+    const muscles = groups.filter((g) => g.name !== CARDIO_GROUP);
+    onWeekSummaryChange?.(
+      muscles.filter((g) => completedGroups.has(g.name)).length,
+      muscles.length,
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [completedGroups, groups]);
 
@@ -258,6 +267,12 @@ export default function MuscleGroupsCards({
                     src={getMuscleGroupImage(group.name)!}
                     alt={group.name}
                     className={`w-full h-full object-contain ${imageScale[group.name] || ""}`}
+                  />
+                ) : group.name === CARDIO_GROUP ? (
+                  <HeartPulse
+                    size={52}
+                    strokeWidth={1.6}
+                    className="text-[#c9552c]"
                   />
                 ) : (
                   <div className="w-full h-full bg-gray-100 flex items-center justify-center">

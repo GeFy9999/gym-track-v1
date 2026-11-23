@@ -112,8 +112,10 @@ export async function getExerciseDbThumbnailPath(
 }
 
 // ExerciseDB target muscle → the app's muscle groups. Mirrors how the
-// previous catalog was already filed (cardio under Legs, neck under
-// Trapèze), so every ExerciseDB exercise lands in a group.
+// previous catalog was already filed (neck under Trapèze), so every
+// ExerciseDB exercise lands in a group. Cardio has its own group.
+export const CARDIO_GROUP = "Cardio";
+
 const TARGET_TO_GROUP: Record<string, string> = {
   abs: "Abdominaux",
   obliques: "Abdominaux",
@@ -141,7 +143,7 @@ const TARGET_TO_GROUP: Record<string, string> = {
   "tibialis anterior": "Legs",
   "tibialis posterior": "Legs",
   peroneals: "Legs",
-  "cardiovascular system": "Legs",
+  "cardiovascular system": CARDIO_GROUP,
 };
 
 const BODY_PART_TO_GROUP: Record<string, string> = {
@@ -154,7 +156,7 @@ const BODY_PART_TO_GROUP: Record<string, string> = {
   neck: "Trapèze",
   "upper legs": "Legs",
   "lower legs": "Legs",
-  cardio: "Legs",
+  cardio: CARDIO_GROUP,
 };
 
 export function muscleGroupNameFor(entry: ExerciseDbEntry): string {
@@ -251,8 +253,15 @@ export async function importExerciseDb(
 
   const builtIns = await prisma.exercise.findMany({
     where: { isCustom: false },
-    select: { id: true, name: true, exerciseDbId: true, trackingType: true },
+    select: {
+      id: true,
+      name: true,
+      exerciseDbId: true,
+      trackingType: true,
+      muscleGroupId: true,
+    },
   });
+  const cardioGroupId = groupIdByName.get(CARDIO_GROUP);
 
   const claims = new Map<string, typeof builtIns>();
   const orphans: typeof builtIns = [];
@@ -284,7 +293,12 @@ export async function importExerciseDb(
     const claimers = claims.get(entry.id) ?? [];
 
     if (claimers.length === 0) {
-      const muscleGroupId = groupIdByName.get(muscleGroupNameFor(entry));
+      // Cardio falls back to Legs (where it used to be) on a database that
+      // doesn't have the Cardio group yet.
+      const groupName = muscleGroupNameFor(entry);
+      const muscleGroupId =
+        groupIdByName.get(groupName) ??
+        (groupName === CARDIO_GROUP ? groupIdByName.get("Legs") : undefined);
       if (!muscleGroupId) continue;
       await prisma.exercise.create({
         data: {
@@ -323,6 +337,20 @@ export async function importExerciseDb(
         await prisma.exercise.update({
           where: { id: ex.id },
           data: { trackingType },
+        });
+      }
+      // Cardio used to be filed under Legs (and a few under other groups):
+      // move it to its own group. Only that move — other exercises keep
+      // the group they were filed in, even where it differs from the
+      // mapping above. Past sessions keep their own muscle group.
+      if (
+        cardioGroupId &&
+        muscleGroupNameFor(entry) === CARDIO_GROUP &&
+        ex.muscleGroupId !== cardioGroupId
+      ) {
+        await prisma.exercise.update({
+          where: { id: ex.id },
+          data: { muscleGroupId: cardioGroupId },
         });
       }
       stats.linked++;

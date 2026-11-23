@@ -687,7 +687,8 @@
     "forearms": "Forearms",
     "traps": "Traps",
     "legs": "Legs",
-    "abs": "Abs"
+    "abs": "Abs",
+    "cardio": "Cardio"
   },
   "import": {
     "title": "Import data",
@@ -969,16 +970,21 @@
     "goals": {
       "hypertrophy": "Hypertrophy",
       "strength": "Strength",
-      "endurance": "Endurance"
+      "endurance": "Endurance",
+      "hiit": "HIIT",
+      "conditioning": "Circuit"
     },
     "goalDesc": {
       "hypertrophy": "To build muscle: moderate weights, 8 to 12 reps, short rest.",
       "strength": "To get stronger: heavy weights, few reps, long rest.",
-      "endurance": "For muscular endurance: light weights, high reps, very short rest."
+      "endurance": "For muscular endurance: light weights, high reps, very short rest.",
+      "hiit": "Short, all-out efforts with rest in between: 30 s hard, 30 s recovery, 8 rounds per exercise.",
+      "conditioning": "A cardio circuit on machines working upper and lower body: 4 blocks of 3 minutes at a steady pace."
     },
     "sets": "Sets",
     "reps": "Reps",
     "rest": "Rest",
+    "duration": "Duration",
     "add": "Add to my presets",
     "remove": "Remove from my presets",
     "start": "Start a workout",

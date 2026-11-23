@@ -18,3 +18,6 @@ const MUSCLE_GROUP_IMAGES: Record<string, string> = {
 export function getMuscleGroupImage(name: string): string | null {
   return MUSCLE_GROUP_IMAGES[name] ?? null;
 }
+
+// Cardio isn't a muscle: shown with an icon instead of an illustration.
+export const CARDIO_GROUP = "Cardio";

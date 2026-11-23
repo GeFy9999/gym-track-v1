@@ -122,6 +122,31 @@ describe("preset hub", () => {
     expect(noName.status).toBe(400);
   });
 
+  it("offers cardio presets with their own timed scheme", async () => {
+    const cardio = await prisma.muscleGroup.upsert({
+      where: { name: "Cardio" },
+      update: {},
+      create: { name: "Cardio" },
+    });
+    for (const [name, exerciseDbId] of [
+      ["Treadmill Running", "0684"],
+      ["Incline Treadmill Walking", "3666"],
+    ]) {
+      await prisma.exercise.create({
+        data: { name: name!, muscleGroupId: cardio.id, exerciseDbId: exerciseDbId!, trackingType: "TIME" },
+      });
+    }
+    const { token } = await registerUser();
+    const res = await request(app).get("/api/preset-hub").set(auth(token));
+    expect(res.body.find((p: { key: string }) => p.key === "cardio-endurance")).toMatchObject({
+      muscleGroup: "Cardio",
+      goal: "endurance",
+      sets: 1,
+      reps: "20-30 min",
+      restSeconds: 0,
+    });
+  });
+
   it("requires authentication", async () => {
     const res = await request(app).get("/api/preset-hub");
     expect(res.status).toBe(401);

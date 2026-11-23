@@ -8,23 +8,33 @@
 // `muscleGroup` and `goal`; the key is stable and stored on the presets
 // users add (ExercisePreset.sourceKey), so never rename one.
 
-export type PresetGoal = "hypertrophy" | "strength" | "endurance";
+export type PresetGoal =
+  | "hypertrophy"
+  | "strength"
+  | "endurance"
+  // Cardio only.
+  | "hiit"
+  | "conditioning";
+
+export type PresetScheme = { sets: number; reps: string; restSeconds: number };
 
 export type CatalogPreset = {
   key: string;
   muscleGroup: string;
   goal: PresetGoal;
   exerciseDbIds: string[];
+  // Overrides the goal's usual scheme (cardio is done for a time, not reps).
+  scheme?: PresetScheme;
 };
 
-// Suggested scheme for each goal, shown on the cards.
-export const GOAL_SCHEMES: Record<
-  PresetGoal,
-  { sets: number; reps: string; restSeconds: number }
-> = {
+// Suggested scheme for each goal, shown on the cards. "reps" is free text:
+// a rep range, or a duration for cardio.
+export const GOAL_SCHEMES: Record<PresetGoal, PresetScheme> = {
   hypertrophy: { sets: 4, reps: "8-12", restSeconds: 90 },
   strength: { sets: 5, reps: "3-5", restSeconds: 180 },
   endurance: { sets: 3, reps: "15-20", restSeconds: 45 },
+  hiit: { sets: 8, reps: "30 s", restSeconds: 30 },
+  conditioning: { sets: 4, reps: "3 min", restSeconds: 60 },
 };
 
 const preset = (
@@ -32,7 +42,14 @@ const preset = (
   muscleGroup: string,
   goal: PresetGoal,
   exerciseDbIds: string[],
-): CatalogPreset => ({ key, muscleGroup, goal, exerciseDbIds });
+  scheme?: PresetScheme,
+): CatalogPreset => ({
+  key,
+  muscleGroup,
+  goal,
+  exerciseDbIds,
+  ...(scheme ? { scheme } : {}),
+});
 
 export const PRESET_CATALOG: CatalogPreset[] = [
   // Chest
@@ -232,6 +249,36 @@ export const PRESET_CATALOG: CatalogPreset[] = [
     "3699", // Plank Shoulder Tap
     "2466", // Cross-Body Mountain Climber
     "0687", // Feet-Supported Russian Twist
+  ]),
+
+  // Cardio
+  preset(
+    "cardio-endurance",
+    "Cardio",
+    "endurance",
+    [
+      "0684", // Treadmill Running
+      "3666", // Incline Treadmill Walking
+      "0798", // Upright Stationary Cycling
+      "2141", // Elliptical Cross Trainer
+      "2311", // Stepmill Stair Climbing
+    ],
+    { sets: 1, reps: "20-30 min", restSeconds: 0 },
+  ),
+  preset("cardio-hiit", "Cardio", "hiit", [
+    "2331", // Air Bike
+    "2612", // Two-Foot Jump Rope
+    "1160", // Burpee Without Push-Up
+    "0630", // Mountain Climber
+    "0128", // Battle Rope Alternating Waves
+    "3223", // Star Jump
+  ]),
+  preset("cardio-conditioning", "Cardio", "conditioning", [
+    "2142", // Ski Ergometer
+    "2139", // Seated Upper-Body Ergometer
+    "2138", // Seated Indoor Cycling
+    "2140", // Lateral Wave Elliptical Trainer
+    "3885", // Double-Under Jump Rope
   ]),
 ];
 

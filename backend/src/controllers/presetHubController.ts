@@ -78,7 +78,7 @@ const toHubItem = (
   key: p.key,
   muscleGroup: p.muscleGroup,
   goal: p.goal,
-  ...GOAL_SCHEMES[p.goal],
+  ...(p.scheme ?? GOAL_SCHEMES[p.goal]),
   exercises,
   addedPresetId,
 });

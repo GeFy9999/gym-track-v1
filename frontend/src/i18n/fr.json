@@ -687,7 +687,8 @@
     "forearms": "Avant-bras",
     "traps": "Trapèze",
     "legs": "Jambes",
-    "abs": "Abdominaux"
+    "abs": "Abdominaux",
+    "cardio": "Cardio"
   },
   "import": {
     "title": "Importer des données",
@@ -969,16 +970,21 @@
     "goals": {
       "hypertrophy": "Hypertrophie",
       "strength": "Force",
-      "endurance": "Endurance"
+      "endurance": "Endurance",
+      "hiit": "HIIT",
+      "conditioning": "Circuit"
     },
     "goalDesc": {
       "hypertrophy": "Pour prendre du muscle : charges moyennes, 8 à 12 répétitions, repos court.",
       "strength": "Pour gagner en force : charges lourdes, peu de répétitions, longs repos.",
-      "endurance": "Pour l'endurance musculaire : charges légères, beaucoup de répétitions, repos très court."
+      "endurance": "Pour l'endurance musculaire : charges légères, beaucoup de répétitions, repos très court.",
+      "hiit": "Des efforts courts et intenses entrecoupés de repos : 30 s à fond, 30 s de récup, 8 tours par exercice.",
+      "conditioning": "Un circuit cardio sur machines qui travaille le haut et le bas du corps : 4 blocs de 3 minutes à bon rythme."
     },
     "sets": "Séries",
     "reps": "Reps",
     "rest": "Repos",
+    "duration": "Durée",
     "add": "Ajouter à mes presets",
     "remove": "Retirer de mes presets",
     "start": "Lancer une séance",
