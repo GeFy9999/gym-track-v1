@@ -13,6 +13,7 @@ import {
   CARDIO_GROUP,
   getMuscleGroupImage,
 } from "../../utils/muscleGroupImage";
+import HubPresetSheet from "../presets/HubPresetSheet";
 
 // The ready-made preset suggested for an empty session of this group: one
 // the user already added from the hub if any (they picked it), otherwise
@@ -62,6 +63,9 @@ export default function PresetSuggestion({ preset, busy, onLoad }: Props) {
   const color = GOAL_COLORS[preset.goal];
   const image = getMuscleGroupImage(preset.muscleGroup);
   const hidden = preset.exercises.length - SHOWN_EXERCISES;
+  const [showDetails, setShowDetails] = useState(false);
+  const seeMore = () =>
+    navigate("/presets", { state: { group: preset.muscleGroup } });
 
   return (
     <div className="px-5 mt-6">
@@ -70,7 +74,13 @@ export default function PresetSuggestion({ preset, busy, onLoad }: Props) {
       </p>
 
       <div
-        className="relative rounded-[28px] overflow-hidden shadow-md ring-1 ring-white/10 p-5"
+        role="button"
+        tabIndex={0}
+        onClick={() => setShowDetails(true)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") setShowDetails(true);
+        }}
+        className="relative rounded-[28px] overflow-hidden shadow-md ring-1 ring-white/10 p-5 cursor-pointer active:scale-[0.99] transition-transform select-none"
         style={{ background: color }}
       >
         {image ? (
@@ -117,7 +127,10 @@ export default function PresetSuggestion({ preset, busy, onLoad }: Props) {
           </ul>
 
           <button
-            onClick={() => onLoad(preset)}
+            onClick={(e) => {
+              e.stopPropagation();
+              onLoad(preset);
+            }}
             disabled={busy}
             className="mt-4 inline-flex items-center gap-2 bg-white stay-light rounded-full pl-4 pr-5 py-2.5 text-xs font-bold uppercase tracking-wide shadow active:scale-[0.97] transition-transform disabled:opacity-60"
             style={{ color, textShadow: "none" }}
@@ -129,14 +142,38 @@ export default function PresetSuggestion({ preset, busy, onLoad }: Props) {
       </div>
 
       <button
-        onClick={() =>
-          navigate("/presets", { state: { group: preset.muscleGroup } })
-        }
+        onClick={seeMore}
         className="w-full mt-3 flex items-center justify-center gap-1 bg-[#ece7dd] rounded-2xl py-3.5 text-xs font-bold uppercase tracking-wide text-[#c9552c] shadow-sm active:scale-[0.99] transition-transform"
       >
         {t("session.presetSuggestion.more")}
         <ChevronRight size={16} />
       </button>
+
+      {showDetails && (
+        <HubPresetSheet
+          preset={preset}
+          onClose={() => setShowDetails(false)}
+          actions={(close) => (
+            <>
+              <button
+                onClick={() => close(() => onLoad(preset))}
+                disabled={busy}
+                className="w-full flex items-center justify-center gap-2 bg-[#c9552c] text-white text-sm font-bold uppercase tracking-wide rounded-full py-3.5 mb-2 active:scale-[0.98] transition-transform disabled:opacity-60"
+              >
+                <Layers size={16} />
+                {t("session.presetSuggestion.load")}
+              </button>
+              <button
+                onClick={() => close(seeMore)}
+                className="w-full flex items-center justify-center gap-1 bg-[#ece7dd] text-[#c9552c] text-sm font-bold uppercase tracking-wide rounded-full py-3.5 active:scale-[0.98] transition-transform"
+              >
+                {t("session.presetSuggestion.more")}
+                <ChevronRight size={16} />
+              </button>
+            </>
+          )}
+        />
+      )}
     </div>
   );
 }
