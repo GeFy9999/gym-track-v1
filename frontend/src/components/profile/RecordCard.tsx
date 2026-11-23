@@ -18,6 +18,8 @@ type Props = {
   onClick?: () => void;
   // false: not a real exercise (example cards), don't fetch any media.
   media?: boolean;
+  // A smaller, square card (Stats).
+  compact?: boolean;
 };
 
 // A record (profile, Stats): the exercise's animated GIF filling the card,
@@ -29,6 +31,7 @@ export default function RecordCard({
   badge,
   onClick,
   media: hasMedia = true,
+  compact = false,
 }: Props) {
   const { t } = useTranslation();
   const [media, setMedia] = useState<"gif" | "thumbnail" | "none">(
@@ -44,7 +47,7 @@ export default function RecordCard({
       type="button"
       onClick={onClick}
       disabled={!onClick}
-      className="relative w-full aspect-[4/5] rounded-[24px] overflow-hidden bg-white stay-light shadow-sm text-left active:scale-[0.98] transition-transform disabled:active:scale-100"
+      className={`relative w-full ${compact ? "aspect-square rounded-[20px]" : "aspect-[4/5] rounded-[24px]"} overflow-hidden bg-white stay-light shadow-sm text-left active:scale-[0.98] transition-transform disabled:active:scale-100`}
     >
       {src ? (
         <img
@@ -52,7 +55,7 @@ export default function RecordCard({
           alt=""
           loading="lazy"
           onError={() => setMedia(media === "gif" ? "thumbnail" : "none")}
-          className="absolute inset-x-0 top-0 w-full h-[78%] object-contain"
+          className={`absolute inset-x-0 top-0 w-full object-contain ${compact ? "h-[72%]" : "h-[78%]"}`}
         />
       ) : (
         <div className="absolute inset-0 bg-[#ece7dd] flex items-start justify-center pt-8">
@@ -69,16 +72,24 @@ export default function RecordCard({
         </span>
       )}
 
-      <div className="absolute inset-x-0 bottom-0 p-3.5">
+      <div className={`absolute inset-x-0 bottom-0 ${compact ? "p-3" : "p-3.5"}`}>
         {record.muscleGroup && (
           <p className="text-[10px] font-bold uppercase tracking-wider text-[#f0874f]">
             {getMuscleGroupLabel(record.muscleGroup, t)}
           </p>
         )}
-        <p className="text-xs font-bold uppercase text-white leading-tight mt-0.5 line-clamp-2">
+        <p
+          className={`font-bold uppercase text-white leading-tight mt-0.5 line-clamp-2 ${
+            compact ? "text-[11px]" : "text-xs"
+          }`}
+        >
           {record.name}
         </p>
-        <p className="text-2xl font-black text-white leading-none mt-1.5">
+        <p
+          className={`font-black text-white leading-none ${
+            compact ? "text-xl mt-1" : "text-2xl mt-1.5"
+          }`}
+        >
           {record.weight}
           <span className="text-xs font-bold text-white/60 ml-1">{unit}</span>
         </p>

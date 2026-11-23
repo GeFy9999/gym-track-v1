@@ -229,6 +229,9 @@
     "progressPhotos": "Progress photos",
     "view": "View",
     "oneRepMaxEmpty": "Enable the trophy on an exercise and log a set to see its estimated 1RM here.",
+    "seeMore_one": "See more ({{count}})",
+    "seeMore_other": "See more ({{count}})",
+    "seeLess": "See less",
     "tour": {
       "records": { "title": "Personal records", "desc": "The best weight you've ever lifted for each exercise you track (enable the trophy on an exercise card to add it here)." },
       "oneRepMax": { "title": "Estimated 1-rep max strength", "desc": "Your estimated 1RM (Epley formula) for each tracked exercise and how it changed. Tap an exercise to see its full chart." },

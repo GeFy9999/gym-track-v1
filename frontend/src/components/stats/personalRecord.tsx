@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { getWeightUnit } from "../../utils/units";
 import RecordCard from "../profile/RecordCard";
+import ExpandableCardGrid from "./ExpandableCardGrid";
 import { API_URL } from "../../lib/api";
 import { getPageCache, setPageCache } from "../../lib/pageCache";
 
@@ -60,7 +61,7 @@ export default function PersonalRecordCards() {
     return (
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 animate-pulse">
         {[1, 2, 3, 4].map((i) => (
-          <div key={i} className="aspect-[4/5] bg-[#ece7dd] rounded-[24px] shadow-sm" />
+          <div key={i} className="aspect-square bg-[#ece7dd] rounded-[20px] shadow-sm" />
         ))}
       </div>
     );
@@ -73,7 +74,7 @@ export default function PersonalRecordCards() {
         {placeholders.map((name) => (
           <div
             key={name}
-            className="aspect-[4/5] bg-[#ece7dd] rounded-[24px] p-3.5 shadow-sm flex flex-col justify-end"
+            className="aspect-square bg-[#ece7dd] rounded-[20px] p-3 shadow-sm flex flex-col justify-end"
           >
             <p className="text-xs font-bold text-gray-500 uppercase tracking-wide mb-2">
               {name}
@@ -91,16 +92,17 @@ export default function PersonalRecordCards() {
   }
 
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+    <ExpandableCardGrid>
       {records.map((r) => (
         // Opens the exercise's detail page (history, records by reps, charts).
         <RecordCard
           key={r.exerciseId}
+          compact
           record={{ ...r, weight: Math.round(r.weight) }}
           unit={getWeightUnit()}
           onClick={() => navigate(`/exercise/${r.exerciseId}`)}
         />
       ))}
-    </div>
+    </ExpandableCardGrid>
   );
 }

@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Trophy } from "lucide-react";
 import { getWeightUnit } from "../../utils/units";
 import RecordCard from "../profile/RecordCard";
+import ExpandableCardGrid from "./ExpandableCardGrid";
 import { API_URL } from "../../lib/api";
 
 type TrackedExercise = { id: string; exerciseId: string };
@@ -119,7 +120,7 @@ export default function EstimatedOneRepMax({ isPro }: { isPro: boolean }) {
     return (
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 animate-pulse">
         {[1, 2].map((i) => (
-          <div key={i} className="aspect-[4/5] bg-[#ece7dd] rounded-[24px] shadow-sm" />
+          <div key={i} className="aspect-square bg-[#ece7dd] rounded-[20px] shadow-sm" />
         ))}
       </div>
     );
@@ -137,7 +138,7 @@ export default function EstimatedOneRepMax({ isPro }: { isPro: boolean }) {
   }
 
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+    <ExpandableCardGrid>
       {withData.map((ex) => (
         <OneRepMaxCard
           key={ex.exerciseId}
@@ -146,7 +147,7 @@ export default function EstimatedOneRepMax({ isPro }: { isPro: boolean }) {
           onClick={() => navigate(`/exercise/${ex.exerciseId}`)}
         />
       ))}
-    </div>
+    </ExpandableCardGrid>
   );
 }
 
@@ -177,6 +178,7 @@ function OneRepMaxCard({
         weight: Math.round(current),
       }}
       unit={unit}
+      compact
       media={!demo}
       onClick={onClick}
       badge={
