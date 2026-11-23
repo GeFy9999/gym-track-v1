@@ -8,7 +8,8 @@
     "next": "Suivant",
     "done": "Terminé",
     "continueWithGoogle": "Continuer avec Google",
-    "googleLegalPrefix": "En continuant avec Google, tu confirmes avoir au moins 16 ans et tu acceptes nos"
+    "googleLegalPrefix": "En continuant avec Google, tu confirmes avoir au moins 16 ans et tu acceptes nos",
+    "back": "Retour"
   },
   "offline": {
     "finishNeedsConnection": "Pas de connexion : tes séries sont gardées, termine la séance une fois reconnecté.",
@@ -28,7 +29,7 @@
     "exercises": "Exercices",
     "presets": "Presets",
     "history": "Histo.",
-    "profile": "Paramètres"
+    "profile": "Profil"
   },
   "loginChoice": {
     "title": "Crée ton compte",
@@ -195,7 +196,7 @@
       "exercises": { "title": "Exercices", "desc": "Parcours tous les exercices et ouvre-en un pour voir sa démonstration, ta progression et tes records. Appuie sur le trophée pour le suivre en record personnel dans Stats." },
       "presets": { "title": "Presets", "desc": "Des séances toutes prêtes par muscle et par objectif (hypertrophie, force, endurance). Ajoute-les à tes presets ou lance une séance en un tap." },
       "history": { "title": "Historique", "desc": "Retrouve toutes tes séances passées, mois par mois, regroupées par semaine et par jour. Clique sur une séance pour revoir les détails." },
-      "profile": { "title": "Paramètres", "desc": "Gère ton compte, ton abonnement, tes préférences et tes réglages d'entraînement." }
+      "profile": { "title": "Profil", "desc": "Ton profil et tes records. Le menu ☰ en haut à droite mène aux paramètres, aux photos de progression, à l'import et à ton abonnement." }
     },
     "abandoned": {
       "title": "Séance {{group}} en cours",
@@ -1002,5 +1003,37 @@
     "noneAdded": "Tu n'as encore ajouté aucun preset. Appuie sur + sur une carte pour l'ajouter.",
     "loadError": "Impossible de charger les presets. Vérifie ta connexion.",
     "error": "Une erreur est survenue. Réessaie."
+  },
+  "profilePage": {
+    "title": "Profil",
+    "memberSince": "Membre depuis {{date}}",
+    "stats": {
+      "workouts_one": "Séance",
+      "workouts_other": "Séances",
+      "weekStreak_one": "Semaine d'affilée",
+      "weekStreak_other": "Semaines d'affilée",
+      "records_one": "Record",
+      "records_other": "Records"
+    },
+    "myRecords": "Mes records",
+    "recordsHint": "Ce sont les exercices que tu suis avec le trophée 🏆. Change-les depuis la page Exercices.",
+    "noRecords": "Tes records apparaîtront ici. Suis un exercice avec le trophée 🏆 pour le mettre en avant.",
+    "noRecordsCta": "Choisir mes exercices",
+    "loadError": "Impossible de charger ton profil. Vérifie ta connexion.",
+    "menu": {
+      "open": "Ouvrir le menu",
+      "close": "Fermer le menu",
+      "account": "Compte",
+      "training": "Entraînement",
+      "about": "À propos",
+      "settings": "Paramètres",
+      "goPro": "Passer à Pro",
+      "subscription": "Mon abonnement",
+      "progressPhotos": "Photos de progression",
+      "import": "Importer des données",
+      "privacy": "Confidentialité",
+      "terms": "Conditions d'utilisation",
+      "legal": "Mentions légales"
+    }
   }
 }

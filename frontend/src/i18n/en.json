@@ -8,7 +8,8 @@
     "next": "Next",
     "done": "Done",
     "continueWithGoogle": "Continue with Google",
-    "googleLegalPrefix": "By continuing with Google, you confirm you are at least 16 and agree to our"
+    "googleLegalPrefix": "By continuing with Google, you confirm you are at least 16 and agree to our",
+    "back": "Back"
   },
   "offline": {
     "finishNeedsConnection": "No connection: your sets are saved — finish the session once you're back online.",
@@ -28,7 +29,7 @@
     "exercises": "Exercises",
     "presets": "Presets",
     "history": "History",
-    "profile": "Settings"
+    "profile": "Profile"
   },
   "loginChoice": {
     "title": "Create your account",
@@ -195,7 +196,7 @@
       "exercises": { "title": "Exercises", "desc": "Browse every exercise and open one to see its demo, your progress and your records. Tap the trophy to track it as a personal record in Stats." },
       "presets": { "title": "Presets", "desc": "Ready-made workouts by muscle and goal (hypertrophy, strength, endurance). Add them to your presets or start a workout in one tap." },
       "history": { "title": "History", "desc": "Find all your past sessions, month by month, grouped by week and by day. Tap a session to review the details." },
-      "profile": { "title": "Settings", "desc": "Manage your account, your subscription, your preferences and your training settings." }
+      "profile": { "title": "Profile", "desc": "Your profile and your records. The ☰ menu at the top right leads to settings, progress photos, import and your subscription." }
     },
     "abandoned": {
       "title": "{{group}} session in progress",
@@ -1002,5 +1003,37 @@
     "noneAdded": "You haven't added any preset yet. Tap + on a card to add one.",
     "loadError": "Couldn't load the presets. Check your connection.",
     "error": "Something went wrong. Try again."
+  },
+  "profilePage": {
+    "title": "Profile",
+    "memberSince": "Member since {{date}}",
+    "stats": {
+      "workouts_one": "Workout",
+      "workouts_other": "Workouts",
+      "weekStreak_one": "Week in a row",
+      "weekStreak_other": "Weeks in a row",
+      "records_one": "Record",
+      "records_other": "Records"
+    },
+    "myRecords": "My records",
+    "recordsHint": "These are the exercises you follow with the trophy 🏆. Change them from the Exercises page.",
+    "noRecords": "Your records will show up here. Follow an exercise with the trophy 🏆 to feature it.",
+    "noRecordsCta": "Pick my exercises",
+    "loadError": "Couldn't load your profile. Check your connection.",
+    "menu": {
+      "open": "Open the menu",
+      "close": "Close the menu",
+      "account": "Account",
+      "training": "Training",
+      "about": "About",
+      "settings": "Settings",
+      "goPro": "Go Pro",
+      "subscription": "My subscription",
+      "progressPhotos": "Progress photos",
+      "import": "Import data",
+      "privacy": "Privacy",
+      "terms": "Terms of use",
+      "legal": "Legal notice"
+    }
   }
 }

@@ -9,6 +9,7 @@ import {
   getUserExerciseProgress,
   getUserExerciseStats,
   getUserExerciseHistory,
+  getWeekStreak,
 } from "../services/sessionsService.js";
 import {
   authMiddleware,
@@ -47,46 +48,7 @@ sessionsRouter.get(
   authMiddleware,
   async (req: AuthRequest, res) => {
     try {
-      const userId = req.userId!;
-
-      // Check week by week going backwards
-      let streak = 0;
-      const now = new Date();
-
-      // Start from current week's Monday
-      const day = now.getDay();
-      const diff = day === 0 ? 6 : day - 1;
-      const monday = new Date(now);
-      monday.setDate(now.getDate() - diff);
-      monday.setHours(0, 0, 0, 0);
-
-      // Check current week first
-      const currentWeekSessions = await getUserSessions(userId, monday, now);
-      const currentWithSets = currentWeekSessions.filter((s) =>
-        s.sessionExercises.some((se) => se.sets.length > 0),
-      );
-      if (currentWithSets.length > 0) {
-        streak++;
-      }
-
-      // Then check previous weeks
-      let checkMonday = new Date(monday);
-      while (true) {
-        const prevMonday = new Date(checkMonday);
-        prevMonday.setDate(checkMonday.getDate() - 7);
-        const prevSunday = new Date(checkMonday);
-        prevSunday.setMilliseconds(-1);
-
-        const sessions = await getUserSessions(userId, prevMonday, prevSunday);
-        const withSets = sessions.filter((s) =>
-          s.sessionExercises.some((se) => se.sets.length > 0),
-        );
-        if (withSets.length === 0) break;
-
-        streak++;
-        checkMonday = prevMonday;
-      }
-
+      const streak = await getWeekStreak(req.userId!);
       return res.status(200).json({ streak });
     } catch (error) {
       return sendServerError(res, error);

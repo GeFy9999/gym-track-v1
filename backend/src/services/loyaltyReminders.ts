@@ -67,7 +67,7 @@ const CONTENT = {
       body: (price: string) =>
         `Ton abonnement se renouvelle dans 2 jours. Active ta réduction maintenant pour payer <strong>${price}</strong> à ce renouvellement.`,
     },
-    how: "Ouvre l'app GymsTrack → <strong>Profil</strong> → <strong>Activer ma réduction</strong>.",
+    how: "Ouvre l'app GymsTrack → <strong>Profil</strong> → menu ☰ → <strong>Paramètres</strong> → <strong>Activer ma réduction</strong>.",
     footer: "Tu reçois ce message parce que tu as un abonnement GymsTrack Pro avec une réduction de fidélité à activer.",
     unsubscribe: "Ne plus recevoir ces rappels",
     perMonth: "/mois",
@@ -86,7 +86,7 @@ const CONTENT = {
       body: (price: string) =>
         `Your subscription renews in 2 days. Activate your discount now to pay <strong>${price}</strong> at that renewal.`,
     },
-    how: "Open the GymsTrack app → <strong>Profile</strong> → <strong>Activate my discount</strong>.",
+    how: "Open the GymsTrack app → <strong>Profile</strong> → ☰ menu → <strong>Settings</strong> → <strong>Activate my discount</strong>.",
     footer: "You're receiving this because you have a GymsTrack Pro subscription with a loyalty discount to activate.",
     unsubscribe: "Stop these reminders",
     perMonth: "/month",

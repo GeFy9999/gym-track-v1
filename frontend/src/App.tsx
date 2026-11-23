@@ -41,6 +41,7 @@ const StatsPage = lazyPage(() => import("./pages/Stats.tsx"));
 const SessionPage = lazyPage(() => import("./pages/Session.tsx"));
 const HistoryPage = lazyPage(() => import("./pages/History.tsx"));
 const ProfilePage = lazyPage(() => import("./pages/Profile.tsx"));
+const SettingsPage = lazyPage(() => import("./pages/Settings.tsx"));
 const ForgotPasswordPage = lazyPage(() => import("./pages/ForgotPassword.tsx"));
 const ResetPasswordPage = lazyPage(() => import("./pages/ResetPassword.tsx"));
 const VerifyEmailPendingPage = lazyPage(() => import("./pages/VerifyEmailPending.tsx"));
@@ -62,6 +63,7 @@ const ALL_PAGES = [
   SessionPage,
   HistoryPage,
   ProfilePage,
+  SettingsPage,
   ForgotPasswordPage,
   ResetPasswordPage,
   VerifyEmailPendingPage,
@@ -232,6 +234,7 @@ function AppShell() {
       "/progression",
       "/import",
       "/upgrade",
+      "/settings",
       "/privacy",
       "/terms",
       "/account-deletion",
@@ -353,6 +356,14 @@ function AppShell() {
               element={
                 <ProtectedRoute>
                   <ProfilePage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/settings"
+              element={
+                <ProtectedRoute>
+                  <SettingsPage />
                 </ProtectedRoute>
               }
             />

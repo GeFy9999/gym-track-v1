@@ -563,7 +563,7 @@ export default function ImportPage() {
             )}
 
             <button
-              onClick={() => navigate("/profil")}
+              onClick={() => navigate("/settings")}
               className="w-full bg-[#191714] text-white py-3.5 rounded-full font-bold uppercase tracking-wide text-sm active:opacity-90 transition-opacity mb-2"
             >
               {t("import.finish")}
