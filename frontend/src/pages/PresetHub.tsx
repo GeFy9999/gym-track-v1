@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   Check,
@@ -11,7 +11,17 @@ import {
   Trash2,
 } from "lucide-react";
 import { API_URL } from "../lib/api";
-import { cachedJson } from "../lib/cachedFetch";
+import {
+  GOALS,
+  GOAL_COLORS,
+  addHubPreset,
+  fetchHubPresets,
+  formatRest,
+  formatScheme,
+  removeHubPreset,
+  type Goal,
+  type HubPreset,
+} from "../lib/presetHub";
 import { openGroupSession } from "../lib/openGroupSession";
 import { getMuscleGroupLabel } from "../utils/muscleGroupLabel";
 import { CARDIO_GROUP, getMuscleGroupImage } from "../utils/muscleGroupImage";
@@ -21,39 +31,7 @@ import type { PresetExercise } from "../hooks/useExercisePresets";
 import BottomSheet from "../components/BottomSheet";
 import Toast from "../components/Toast";
 
-type Goal = "hypertrophy" | "strength" | "endurance" | "hiit" | "conditioning";
-
-type HubPreset = {
-  key: string;
-  muscleGroup: string;
-  goal: Goal;
-  sets: number;
-  reps: string;
-  restSeconds: number;
-  exercises: PresetExercise[];
-  // The user's own copy, once added to their presets.
-  addedPresetId: string | null;
-};
-
 type Filter = "all" | Goal | "added";
-
-const GOALS: Goal[] = [
-  "hypertrophy",
-  "strength",
-  "endurance",
-  "hiit",
-  "conditioning",
-];
-
-// One color per goal, the same in both themes (inline, so the dark theme's
-// remapping leaves them alone).
-const GOAL_COLORS: Record<Goal, string> = {
-  hypertrophy: "#c9552c",
-  strength: "#191714",
-  endurance: "#3a9e6e",
-  hiit: "#2f5d8a",
-  conditioning: "#6b4c9a",
-};
 
 // Lowercase, no accents: "épaules" matches "epaules".
 const normalize = (s: string) =>
@@ -61,13 +39,6 @@ const normalize = (s: string) =>
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")
     .toLowerCase();
-
-const formatRest = (seconds: number) =>
-  seconds === 0
-    ? "—"
-    : seconds >= 60
-    ? `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`
-    : `${seconds} s`;
 
 function ExerciseThumb({ exercise }: { exercise: PresetExercise }) {
   const [failed, setFailed] = useState(false);
@@ -101,13 +72,18 @@ export default function PresetHub() {
   const [loadError, setLoadError] = useState(false);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
-  const [group, setGroup] = useState<string | null>(null);
+  // Opened from a session's "more presets": that session's group.
+  const location = useLocation();
+  const [group, setGroup] = useState<string | null>(
+    () => (location.state as { group?: string } | null)?.group ?? null,
+  );
+  const initialGroup = useRef(group);
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [busyKey, setBusyKey] = useState<string | null>(null);
 
   useEffect(() => {
-    cachedJson<HubPreset[]>("/preset-hub")
-      .then(({ data }) => setPresets(data))
+    fetchHubPresets()
+      .then(setPresets)
       .catch((err) => {
         console.error(err);
         setLoadError(true);
@@ -117,7 +93,6 @@ export default function PresetHub() {
 
   const groupLabel = (p: HubPreset) => getMuscleGroupLabel(p.muscleGroup, t);
   const goalLabel = (g: Goal) => t(`presetsHub.goals.${g}`);
-  const presetName = (p: HubPreset) => `${groupLabel(p)} ${goalLabel(p.goal)}`;
 
   const groups = useMemo(
     () => [...new Set(presets.map((p) => p.muscleGroup))],
@@ -149,19 +124,6 @@ export default function PresetHub() {
       prev.map((p) => (p.key === key ? { ...p, addedPresetId } : p)),
     );
 
-  const request = async (method: "POST" | "DELETE", p: HubPreset) => {
-    const res = await fetch(`${API_URL}/preset-hub/${encodeURIComponent(p.key)}`, {
-      method,
-      headers: {
-        Authorization: `Bearer ${localStorage.getItem("token")}`,
-        ...(method === "POST" ? { "Content-Type": "application/json" } : {}),
-      },
-      body: method === "POST" ? JSON.stringify({ name: presetName(p) }) : undefined,
-    });
-    if (!res.ok && res.status !== 404) throw new Error(`HTTP ${res.status}`);
-    return res;
-  };
-
   // Runs a server action for one preset, one at a time, online only.
   const withBusy = async (p: HubPreset, action: () => Promise<void>) => {
     if (busyKey) return;
@@ -182,8 +144,7 @@ export default function PresetHub() {
 
   const addPreset = async (p: HubPreset): Promise<string> => {
     if (p.addedPresetId) return p.addedPresetId;
-    const res = await request("POST", p);
-    const created: { id: string } = await res.json();
+    const created = await addHubPreset(p, t);
     setAdded(p.key, created.id);
     return created.id;
   };
@@ -196,7 +157,7 @@ export default function PresetHub() {
 
   const handleRemove = (p: HubPreset) =>
     withBusy(p, async () => {
-      await request("DELETE", p);
+      await removeHubPreset(p);
       setAdded(p.key, null);
       showToast(t("presetsHub.removed"));
     });
@@ -256,7 +217,18 @@ export default function PresetHub() {
             {t("presetsHub.allGroups")}
           </button>
           {groups.map((g) => (
-            <button key={g} onClick={() => setGroup(g)} className={chip(group === g)}>
+            <button
+              key={g}
+              ref={(el) => {
+                // Arriving pre-filtered (from a session): show which group.
+                if (el && g === initialGroup.current) {
+                  initialGroup.current = null;
+                  el.scrollIntoView({ inline: "center", block: "nearest" });
+                }
+              }}
+              onClick={() => setGroup(g)}
+              className={chip(group === g)}
+            >
               {getMuscleGroupLabel(g, t)}
             </button>
           ))}
@@ -316,7 +288,7 @@ export default function PresetHub() {
                     }}
                   />
 
-                  <span className="absolute top-3.5 left-3.5 max-w-[calc(100%-4.25rem)] truncate text-[10px] font-bold uppercase tracking-wider bg-white/20 text-white px-2.5 py-1 rounded-full">
+                  <span className="absolute top-3.5 left-3.5 max-w-[calc(100%-4rem)] truncate text-[10px] font-bold uppercase tracking-wide bg-white/20 text-white px-2 py-1 rounded-full">
                     {goalLabel(p.goal)}
                   </span>
 
@@ -350,7 +322,7 @@ export default function PresetHub() {
                       {t("presets.exercisesCount", { count: p.exercises.length })}
                     </p>
                     <p className="text-[11px] font-bold uppercase text-white/75">
-                      {p.sets > 1 ? `${p.sets} × ${p.reps}` : p.reps}
+                      {formatScheme(p)}
                     </p>
                   </div>
                 </div>

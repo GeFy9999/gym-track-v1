@@ -353,6 +353,13 @@
     "addExercise": "Ajouter un exercice",
     "suggestionsFor": "Suggestions pour {{group}}",
     "seeAll": "Tout voir",
+    "presetSuggestion": {
+      "title": "Preset suggéré",
+      "load": "Charger ce preset",
+      "more": "Voir plus de presets",
+      "andMore_one": "+ {{count}} autre exercice",
+      "andMore_other": "+ {{count}} autres exercices"
+    },
     "lastTimeWeight": "Dernière fois · {{weight}} {{unit}}",
     "bodyWeightLabel": "Poids du corps",
     "weightPerSide": "Poids / côté",

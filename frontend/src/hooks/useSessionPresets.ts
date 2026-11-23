@@ -45,6 +45,7 @@ export function useSessionPresets(
     createPreset,
     updatePreset,
     deletePreset,
+    adoptPreset,
     nextDefaultName,
   } = useExercisePresets(session?.muscleGroup ?? null);
   const sessionId = session?.id ?? null;
@@ -140,6 +141,12 @@ export function useSessionPresets(
       setActive(preset.id);
     });
 
+  // A preset just added from the presets hub: loaded like any other.
+  const switchToNew = (preset: ExercisePreset) => {
+    adoptPreset(preset);
+    return switchTo(preset);
+  };
+
   const startNewPreset = () =>
     withBusy(async () => {
       const taken = await saveCurrentIfUnsaved();
@@ -182,6 +189,7 @@ export function useSessionPresets(
     activePreset,
     busy,
     switchTo,
+    switchToNew,
     startNewPreset,
     renamePreset,
     deletePreset,

@@ -92,6 +92,13 @@ export function useExercisePresets(muscleGroup: string | null) {
     setPresets((prev) => prev.filter((p) => p.id !== id));
   };
 
+  // A preset created elsewhere (the presets hub): into the list without a
+  // refetch.
+  const adoptPreset = (preset: ExercisePreset) =>
+    setPresets((prev) =>
+      prev.some((p) => p.id === preset.id) ? prev : [...prev, preset],
+    );
+
   // "Preset 1", "Preset 2"… — the first number not already taken.
   const nextDefaultName = (base: string, taken = presets) => {
     const names = new Set(taken.map((p) => p.name.toLowerCase()));
@@ -107,6 +114,7 @@ export function useExercisePresets(muscleGroup: string | null) {
     createPreset,
     updatePreset,
     deletePreset,
+    adoptPreset,
     nextDefaultName,
   };
 }

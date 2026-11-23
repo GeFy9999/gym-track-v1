@@ -45,6 +45,14 @@ import ExerciseReorderList from "../components/session/ExerciseReorderList";
 import ExerciseCard from "../components/session/ExerciseCard";
 import AddExercisePanel from "../components/session/AddExercisePanel";
 import ExerciseSuggestions from "../components/session/ExerciseSuggestions";
+import PresetSuggestion, {
+  useSuggestedHubPreset,
+} from "../components/session/PresetSuggestion";
+import {
+  addHubPreset,
+  hubPresetName,
+  type HubPreset,
+} from "../lib/presetHub";
 import SupersetModal from "../components/session/SupersetModal";
 import NoteModal from "../components/session/NoteModal";
 import DeleteExerciseModal from "../components/session/DeleteExerciseModal";
@@ -227,6 +235,7 @@ export default function SessionPage() {
     t("presets.defaultName"),
   );
   const [showPresetPicker, setShowPresetPicker] = useState(false);
+  const suggestedPreset = useSuggestedHubPreset(session?.muscleGroup ?? null);
 
   // Opened from the presets hub's "start a workout": load that preset into
   // the session once both are known, then forget it (a reload mustn't
@@ -248,6 +257,20 @@ export default function SessionPage() {
       console.error(err);
       showToast(t("presets.saveError"));
     }
+  };
+
+  // The ready-made preset suggested in an empty session: added to the
+  // user's presets, then loaded into the session like any of theirs.
+  const loadSuggestedPreset = (preset: HubPreset) => {
+    if (!isOnline || (session && isLocalId(session.id))) {
+      showToast(t("offline.needsConnection"));
+      return;
+    }
+    runPresetAction(
+      async () =>
+        sessionPresets.switchToNew(await addHubPreset(preset, t)),
+      t("presets.switched", { name: hubPresetName(preset, t) }),
+    );
   };
 
   useEffect(() => {
@@ -1197,7 +1220,21 @@ export default function SessionPage() {
         )}
       </div>
 
-      {isEmpty && suggestions.length > 0 && !readOnly && !editingPast && (
+      {isEmpty && !readOnly && !editingPast && suggestedPreset.preset && (
+        <PresetSuggestion
+          preset={suggestedPreset.preset}
+          busy={sessionPresets.busy}
+          onLoad={loadSuggestedPreset}
+        />
+      )}
+
+      {/* Only when there's no preset to suggest (offline, nothing cached). */}
+      {isEmpty &&
+        suggestions.length > 0 &&
+        !readOnly &&
+        !editingPast &&
+        suggestedPreset.loaded &&
+        !suggestedPreset.preset && (
         <ExerciseSuggestions
           muscleGroup={session.muscleGroup}
           suggestions={suggestions}
