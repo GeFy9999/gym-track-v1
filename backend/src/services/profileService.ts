@@ -103,12 +103,6 @@ export async function buildProfile(userId: string): Promise<Profile | null> {
       : [...withWeight].sort((a, b) => b.weight - a.weight);
   const shown = picked.slice(0, MAX_RECORDS);
 
-  const groups = await prisma.exercise.findMany({
-    where: { id: { in: shown.map((r) => r.exerciseId) } },
-    select: { id: true, muscleGroup: { select: { name: true } } },
-  });
-  const groupOf = new Map(groups.map((g) => [g.id, g.muscleGroup.name]));
-
   return {
     id: user.id,
     name: user.name,
@@ -119,7 +113,7 @@ export async function buildProfile(userId: string): Promise<Profile | null> {
     records: shown.map((r) => ({
       exerciseId: r.exerciseId,
       name: r.name,
-      muscleGroup: groupOf.get(r.exerciseId) ?? "",
+      muscleGroup: r.muscleGroup,
       weight: r.weight,
     })),
     recordsSource: tracked.length > 0 ? "tracked" : "heaviest",

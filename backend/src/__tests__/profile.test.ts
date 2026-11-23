@@ -72,6 +72,15 @@ describe("profile", () => {
       ["Profile Curl", 35],
     ]);
     expect(res.body).not.toHaveProperty("email");
+
+    // Records carry their muscle group, here and in the Stats records.
+    const group = (await prisma.muscleGroup.findUnique({ where: { id: groupId } }))!.name;
+    expect(res.body.records[0].muscleGroup).toBe(group);
+    const statsRecords = await request(app)
+      .get("/api/sessions/me/records")
+      .set("Authorization", `Bearer ${token}`);
+    expect(statsRecords.body.find((r: { exerciseId: string }) => r.exerciseId === squatId))
+      .toMatchObject({ weight: 140, muscleGroup: group });
   });
 
   it("shows the exercises the user follows for records, in that order", async () => {

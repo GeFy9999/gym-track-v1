@@ -127,10 +127,18 @@ export async function getUserPersonalRecords(userId: string) {
     }
   }
 
+  const ids = Object.values(records).map((r) => r.exerciseId);
+  const groups = await prisma.exercise.findMany({
+    where: { id: { in: ids } },
+    select: { id: true, muscleGroup: { select: { name: true } } },
+  });
+  const groupOf = new Map(groups.map((g) => [g.id, g.muscleGroup.name]));
+
   return Object.entries(records).map(([name, data]) => ({
     name,
     weight: data.weight,
     exerciseId: data.exerciseId,
+    muscleGroup: groupOf.get(data.exerciseId) ?? "",
   }));
 }
 
