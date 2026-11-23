@@ -26,6 +26,7 @@
     "home": "Accueil",
     "stats": "Stats",
     "exercises": "Exercices",
+    "presets": "Presets",
     "history": "Histo.",
     "profile": "Paramètres"
   },
@@ -192,6 +193,7 @@
       "home": { "title": "Accueil", "desc": "C'est ici, ton tableau de bord principal. Tu y verras ta semaine, tes groupes musculaires et ton activité récente." },
       "stats": { "title": "Statistiques", "desc": "Consulte tes records personnels, ta progression, tes photos de progression et le volume de travail par groupe musculaire." },
       "exercises": { "title": "Exercices", "desc": "Parcours tous les exercices et ouvre-en un pour voir sa démonstration, ta progression et tes records. Appuie sur le trophée pour le suivre en record personnel dans Stats." },
+      "presets": { "title": "Presets", "desc": "Des séances toutes prêtes par muscle et par objectif (hypertrophie, force, endurance). Ajoute-les à tes presets ou lance une séance en un tap." },
       "history": { "title": "Historique", "desc": "Retrouve toutes tes séances passées, mois par mois, regroupées par semaine et par jour. Clique sur une séance pour revoir les détails." },
       "profile": { "title": "Paramètres", "desc": "Gère ton compte, ton abonnement, tes préférences et tes réglages d'entraînement." }
     },
@@ -956,5 +958,36 @@
     "idle3Body": "Chaque séance compte. Ouvre GymsTrack et lance ta prochaine séance.",
     "idle4Title": "On garde la série ?",
     "idle4Body": "La régularité fait toute la différence. Je suis prêt à tracker ta prochaine séance."
+  },
+  "presetsHub": {
+    "title": "Presets",
+    "subtitle": "Des séances toutes prêtes à ajouter",
+    "searchPlaceholder": "Rechercher un muscle, un objectif, un exercice…",
+    "all": "Tous",
+    "mine": "Mes ajouts",
+    "allGroups": "Tous les muscles",
+    "goals": {
+      "hypertrophy": "Hypertrophie",
+      "strength": "Force",
+      "endurance": "Endurance"
+    },
+    "goalDesc": {
+      "hypertrophy": "Pour prendre du muscle : charges moyennes, 8 à 12 répétitions, repos court.",
+      "strength": "Pour gagner en force : charges lourdes, peu de répétitions, longs repos.",
+      "endurance": "Pour l'endurance musculaire : charges légères, beaucoup de répétitions, repos très court."
+    },
+    "sets": "Séries",
+    "reps": "Reps",
+    "rest": "Repos",
+    "add": "Ajouter à mes presets",
+    "remove": "Retirer de mes presets",
+    "start": "Lancer une séance",
+    "added": "Ajouté à tes presets",
+    "removed": "Retiré de tes presets",
+    "addedHint": "Tu le retrouves dans le bouton Preset de ta séance {{group}}.",
+    "noResults": "Aucun preset ne correspond à ta recherche.",
+    "noneAdded": "Tu n'as encore ajouté aucun preset. Appuie sur + sur une carte pour l'ajouter.",
+    "loadError": "Impossible de charger les presets. Vérifie ta connexion.",
+    "error": "Une erreur est survenue. Réessaie."
   }
 }

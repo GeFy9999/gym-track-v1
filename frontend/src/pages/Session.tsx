@@ -1,5 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useParams, useNavigate, useSearchParams } from "react-router-dom";
+import {
+  useLocation,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   ChevronLeft,
@@ -223,6 +228,15 @@ export default function SessionPage() {
   );
   const [showPresetPicker, setShowPresetPicker] = useState(false);
 
+  // Opened from the presets hub's "start a workout": load that preset into
+  // the session once both are known, then forget it (a reload mustn't
+  // apply it again).
+  const location = useLocation();
+  const presetToApply = useRef<string | null>(
+    (location.state as { applyPresetId?: string } | null)?.applyPresetId ??
+      null,
+  );
+
   const runPresetAction = async (
     action: () => Promise<unknown>,
     doneMessage: string,
@@ -235,6 +249,23 @@ export default function SessionPage() {
       showToast(t("presets.saveError"));
     }
   };
+
+  useEffect(() => {
+    const id = presetToApply.current;
+    if (!id || !session || !sessionPresets.loaded || sessionPresets.busy) return;
+    presetToApply.current = null;
+    navigate(`${location.pathname}${location.search}`, {
+      replace: true,
+      state: null,
+    });
+    const preset = sessionPresets.presets.find((p) => p.id === id);
+    if (!preset || sessionPresets.activePreset?.id === preset.id) return;
+    runPresetAction(
+      () => sessionPresets.switchTo(preset),
+      t("presets.switched", { name: preset.name }),
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session, sessionPresets.loaded, sessionPresets.presets]);
 
   // Actions that only make sense against the server (they reshape several
   // records at once): explain instead of failing silently when offline.

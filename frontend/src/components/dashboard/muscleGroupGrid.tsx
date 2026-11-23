@@ -3,17 +3,12 @@ import { useEffect, useState, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Check } from "lucide-react";
 import { cachedJson } from "../../lib/cachedFetch";
-import { offlineAwareFetch } from "../../lib/offlineFetch";
-import {
-  getLocalOnlySessions,
-  saveLocalSession,
-} from "../../lib/localSessions";
+import { openGroupSession } from "../../lib/openGroupSession";
+import { getLocalOnlySessions } from "../../lib/localSessions";
 import { getMuscleGroupLabel } from "../../utils/muscleGroupLabel";
+import { getMuscleGroupImage } from "../../utils/muscleGroupImage";
 import { hasSetData } from "../../utils/trackingType";
-import {
-  getFinishedExerciseSessionIds,
-  unmarkExercisesFinished,
-} from "../../utils/finishedExercises";
+import { getFinishedExerciseSessionIds } from "../../utils/finishedExercises";
 
 type MuscleGroup = {
   id: string;
@@ -42,21 +37,6 @@ export default function MuscleGroupsCards({
   );
   const [activeGroups, setActiveGroups] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
-
-  const muscleImages: { [key: string]: string } = {
-    Abdominaux: "/imgAbs-Photoroom.webp",
-    "Avant-bras": "/imgAvantBras-Photoroom.webp",
-    Biceps: "/imgBiceps-Photoroom.webp",
-    Dos: "/imgDos-Photoroom.webp",
-    Épaules: "/imgEpaules-Photoroom.webp",
-    Epaules: "/imgEpaules-Photoroom.webp",
-    Legs: "/imgLegs-Photoroom.webp",
-    Chest: "/imgPec3.webp",
-    Pectoraux: "/imgPec3.webp",
-    Trapèze: "/imgTrapeze-Photoroom.webp",
-    Trapeze: "/imgTrapeze-Photoroom.webp",
-    Triceps: "/imgTriceps-Photoroom.webp",
-  };
 
   const imageScale: { [key: string]: string } = {
     Chest: "scale-[1.15]",
@@ -155,54 +135,9 @@ export default function MuscleGroupsCards({
   }, [completedGroups, groups]);
 
   const handleClick = async (group: MuscleGroup) => {
-    const token = localStorage.getItem("token");
-    if (!token) return;
-
+    if (!localStorage.getItem("token")) return;
     try {
-      type OpenSession = { id: string; muscleGroup: string; completed: boolean };
-      const fromServer = await cachedJson<OpenSession[]>("/sessions/me", {
-        cacheKey: "sessions-all",
-      })
-        .then((r) => r.data)
-        .catch(() => [] as OpenSession[]);
-      const sessions = [...fromServer, ...(await getLocalOnlySessions())];
-      const existing = sessions.find(
-        (s) => s.muscleGroup === group.name && !s.completed,
-      );
-
-      if (existing) {
-        // Reopening a group marked finished means the user is resuming it.
-        unmarkExercisesFinished(existing.id);
-        navigate(`/session/${existing.id}`);
-        return;
-      }
-
-      // Works offline too: the session is created on this device under a
-      // temporary id, and on the server once the connection is back.
-      const tempId = `temp-${crypto.randomUUID()}`;
-      const result = await offlineAwareFetch(
-        "POST",
-        "/sessions",
-        { muscleGroup: group.name },
-        "Nouvelle séance",
-        { localId: tempId },
-      );
-
-      if (result.queued) {
-        await saveLocalSession({
-          id: tempId,
-          muscleGroup: group.name,
-          completed: false,
-          date: new Date().toISOString(),
-          sessionExercises: [],
-        });
-        navigate(`/session/${tempId}`);
-        return;
-      }
-
-      if (!result.response.ok) throw new Error("Erreur création session");
-      const session = await result.response.json();
-      navigate(`/session/${session.id}`);
+      navigate(`/session/${await openGroupSession(group.name)}`);
     } catch (err) {
       console.error(err);
     }
@@ -318,9 +253,9 @@ export default function MuscleGroupsCards({
               )}
 
               <div className="w-20 h-24 rounded-lg mb-2 flex items-center justify-center overflow-hidden">
-                {muscleImages[group.name] ? (
+                {getMuscleGroupImage(group.name) ? (
                   <img
-                    src={muscleImages[group.name]}
+                    src={getMuscleGroupImage(group.name)!}
                     alt={group.name}
                     className={`w-full h-full object-contain ${imageScale[group.name] || ""}`}
                   />

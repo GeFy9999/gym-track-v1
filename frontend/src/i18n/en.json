@@ -26,6 +26,7 @@
     "home": "Home",
     "stats": "Stats",
     "exercises": "Exercises",
+    "presets": "Presets",
     "history": "History",
     "profile": "Settings"
   },
@@ -192,6 +193,7 @@
       "home": { "title": "Home", "desc": "This is your main dashboard. You'll see your week, your muscle groups, and your recent activity here." },
       "stats": { "title": "Stats", "desc": "Check your personal records, your progression, your progress photos, and your training volume by muscle group." },
       "exercises": { "title": "Exercises", "desc": "Browse every exercise and open one to see its demo, your progress and your records. Tap the trophy to track it as a personal record in Stats." },
+      "presets": { "title": "Presets", "desc": "Ready-made workouts by muscle and goal (hypertrophy, strength, endurance). Add them to your presets or start a workout in one tap." },
       "history": { "title": "History", "desc": "Find all your past sessions, month by month, grouped by week and by day. Tap a session to review the details." },
       "profile": { "title": "Settings", "desc": "Manage your account, your subscription, your preferences and your training settings." }
     },
@@ -956,5 +958,36 @@
     "idle3Body": "Every workout counts. Open GymsTrack and start your next one.",
     "idle4Title": "Keep the streak going?",
     "idle4Body": "Consistency makes all the difference. I'm ready to track your next workout."
+  },
+  "presetsHub": {
+    "title": "Presets",
+    "subtitle": "Ready-made workouts to add",
+    "searchPlaceholder": "Search a muscle, a goal, an exercise…",
+    "all": "All",
+    "mine": "Added",
+    "allGroups": "All muscles",
+    "goals": {
+      "hypertrophy": "Hypertrophy",
+      "strength": "Strength",
+      "endurance": "Endurance"
+    },
+    "goalDesc": {
+      "hypertrophy": "To build muscle: moderate weights, 8 to 12 reps, short rest.",
+      "strength": "To get stronger: heavy weights, few reps, long rest.",
+      "endurance": "For muscular endurance: light weights, high reps, very short rest."
+    },
+    "sets": "Sets",
+    "reps": "Reps",
+    "rest": "Rest",
+    "add": "Add to my presets",
+    "remove": "Remove from my presets",
+    "start": "Start a workout",
+    "added": "Added to your presets",
+    "removed": "Removed from your presets",
+    "addedHint": "Find it under the Preset button of your {{group}} workout.",
+    "noResults": "No preset matches your search.",
+    "noneAdded": "You haven't added any preset yet. Tap + on a card to add one.",
+    "loadError": "Couldn't load the presets. Check your connection.",
+    "error": "Something went wrong. Try again."
   }
 }

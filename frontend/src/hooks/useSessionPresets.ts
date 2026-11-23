@@ -41,6 +41,7 @@ export function useSessionPresets(
 ) {
   const {
     presets,
+    loaded,
     createPreset,
     updatePreset,
     deletePreset,
@@ -177,6 +178,7 @@ export function useSessionPresets(
 
   return {
     presets,
+    loaded,
     activePreset,
     busy,
     switchTo,

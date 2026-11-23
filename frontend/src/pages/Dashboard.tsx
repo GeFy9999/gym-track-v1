@@ -316,6 +316,12 @@ export default function DashboardPage() {
       tooltipPosition: "above" as const,
     },
     {
+      title: t("dashboard.tour.presets.title"),
+      description: t("dashboard.tour.presets.desc"),
+      selector: "[data-tour='nav-presets']",
+      tooltipPosition: "above" as const,
+    },
+    {
       title: t("dashboard.tour.history.title"),
       description: t("dashboard.tour.history.desc"),
       selector: "[data-tour='nav-historique']",

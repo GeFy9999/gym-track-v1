@@ -37,12 +37,18 @@ const request = async (method: string, path: string, body?: object) => {
 // seen without signal; creating/editing needs the server.
 export function useExercisePresets(muscleGroup: string | null) {
   const [presets, setPresets] = useState<ExercisePreset[]>([]);
-  const [loaded, setLoaded] = useState(false);
+  // The group the current list was loaded for: `loaded` only once it's the
+  // one asked for, so a caller never mistakes the previous group's (or the
+  // initial empty) list for this one's.
+  const [loadedFor, setLoadedFor] = useState<string | null | undefined>(
+    undefined,
+  );
+  const loaded = loadedFor === muscleGroup;
 
   const fetchPresets = useCallback(async () => {
     if (!muscleGroup) {
       setPresets([]);
-      setLoaded(true);
+      setLoadedFor(muscleGroup);
       return;
     }
     try {
@@ -54,12 +60,11 @@ export function useExercisePresets(muscleGroup: string | null) {
       console.error(err);
       setPresets([]);
     } finally {
-      setLoaded(true);
+      setLoadedFor(muscleGroup);
     }
   }, [muscleGroup]);
 
   useEffect(() => {
-    setLoaded(false);
     fetchPresets();
   }, [fetchPresets]);
 

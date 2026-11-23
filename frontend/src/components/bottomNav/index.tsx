@@ -1,7 +1,7 @@
 import { Link, useLocation } from "react-router-dom";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Home, BarChart3, History, Settings, Dumbbell } from "lucide-react";
+import { Home, BarChart3, History, Settings, Dumbbell, LayoutGrid } from "lucide-react";
 
 const links = [
   { to: "/dashboard", labelKey: "nav.home", tourKey: "accueil", icon: Home },
@@ -12,6 +12,12 @@ const links = [
     tourKey: "exercices",
     icon: Dumbbell,
     accent: true,
+  },
+  {
+    to: "/presets",
+    labelKey: "nav.presets",
+    tourKey: "presets",
+    icon: LayoutGrid,
   },
   {
     to: "/history",
@@ -105,12 +111,12 @@ export default function BottomNav() {
                 ref={(el) => {
                   itemRefs.current[i] = el;
                 }}
-                className="relative z-10 flex-1"
+                className="relative z-10 flex-1 min-w-0"
               >
                 <Link
                   to={link.to}
                   data-tour={`nav-${link.tourKey}`}
-                  className="flex flex-col items-center gap-1 px-3 py-2 whitespace-nowrap"
+                  className="flex flex-col items-center gap-1 px-1 py-2 whitespace-nowrap min-w-0"
                 >
                   <Icon
                     size={18}
@@ -118,7 +124,7 @@ export default function BottomNav() {
                     className={color}
                   />
                   <span
-                    className={`text-[9px] font-bold uppercase tracking-wide ${color}`}
+                    className={`text-[9px] font-bold uppercase tracking-wide max-w-full truncate ${color}`}
                   >
                     {t(link.labelKey)}
                   </span>

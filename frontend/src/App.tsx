@@ -48,6 +48,7 @@ const VerifyEmailPage = lazyPage(() => import("./pages/VerifyEmail.tsx"));
 const ProgressPhotosPage = lazyPage(() => import("./pages/ProgressPhotos.tsx"));
 const ImportPage = lazyPage(() => import("./pages/Import.tsx"));
 const ExercisesPage = lazyPage(() => import("./pages/Exercises.tsx"));
+const PresetHubPage = lazyPage(() => import("./pages/PresetHub.tsx"));
 const ExerciseDetailPage = lazyPage(() => import("./pages/ExerciseDetail.tsx"));
 const UpgradePage = lazyPage(() => import("./pages/Upgrade.tsx"));
 const PrivacyPolicyPage = lazyPage(() => import("./pages/PrivacyPolicy.tsx"));
@@ -68,6 +69,7 @@ const ALL_PAGES = [
   ProgressPhotosPage,
   ImportPage,
   ExercisesPage,
+  PresetHubPage,
   ExerciseDetailPage,
   UpgradePage,
   PrivacyPolicyPage,
@@ -359,6 +361,14 @@ function AppShell() {
               element={
                 <ProtectedRoute>
                   <ExercisesPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/presets"
+              element={
+                <ProtectedRoute>
+                  <PresetHubPage />
                 </ProtectedRoute>
               }
             />

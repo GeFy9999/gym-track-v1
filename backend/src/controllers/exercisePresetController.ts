@@ -11,9 +11,9 @@ export const exercisePresetRouter = express.Router();
 
 const MAX_NAME_LENGTH = 60;
 const MAX_EXERCISES = 40;
-const MAX_PRESETS_PER_USER = 200;
+export const MAX_PRESETS_PER_USER = 200;
 
-const presetInclude = {
+export const presetInclude = {
   items: {
     orderBy: { order: "asc" as const },
     include: {
@@ -38,7 +38,7 @@ type PresetRow = Awaited<
 
 // Flattens the join rows into the exercise list the app works with, and
 // hides another user's custom exercise (possible only through old data).
-const toResponse = (preset: PresetRow, userId: string) => ({
+export const toResponse = (preset: PresetRow, userId: string) => ({
   id: preset.id,
   name: preset.name,
   muscleGroup: preset.muscleGroup,
@@ -48,7 +48,7 @@ const toResponse = (preset: PresetRow, userId: string) => ({
     .map(({ userId: _owner, ...ex }) => ex),
 });
 
-const parseName = (v: unknown) => {
+export const parseName = (v: unknown) => {
   const name = optionalString(v, MAX_NAME_LENGTH)?.trim();
   return name ? name : undefined;
 };
