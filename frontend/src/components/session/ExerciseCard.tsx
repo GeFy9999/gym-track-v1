@@ -1,4 +1,5 @@
 import { useState } from "react";
+import FriendsOnExercise, { type FriendRecord } from "./FriendsOnExercise";
 import { useTranslation } from "react-i18next";
 import { Plus, Trash2, Trophy, Link2, Unlink, StickyNote, Flame, Crown, MoreVertical } from "lucide-react";
 import type { SessionExercise, SetData } from "../../types/session";
@@ -17,6 +18,9 @@ type LastTime = LastTimeType | undefined;
 
 type Props = {
   se: SessionExercise;
+  // Friends who did this exercise, strongest first (empty: none, or the
+  // setting is off).
+  friends?: FriendRecord[];
   seIndex: number;
   totalExercises: number;
   // null when loading-type inputs are off (free plan or disabled in the
@@ -62,6 +66,7 @@ type Props = {
 
 export default function ExerciseCard({
   se,
+  friends,
   seIndex,
   totalExercises,
   loadingType,
@@ -279,6 +284,13 @@ export default function ExerciseCard({
           <h2 className="text-2xl font-black uppercase text-white leading-tight">
             {se.exercise.name}
           </h2>
+          {friends && friends.length > 0 && (
+            <FriendsOnExercise
+              exerciseName={se.exercise.name}
+              friends={friends}
+              unit={unit}
+            />
+          )}
         </div>
 
         {!readOnly && (

@@ -28,7 +28,12 @@ import {
   Star,
   BarChart3,
   Bell,
+  Users,
 } from "lucide-react";
+import {
+  friendsInSessionEnabled,
+  setFriendsInSessionEnabled,
+} from "../components/session/FriendsOnExercise";
 import { Capacitor } from "@capacitor/core";
 import {
   activityRemindersEnabled,
@@ -115,6 +120,12 @@ export default function SettingsPage() {
     formatRestTimer,
   } = useProfileSettings();
   const [remindersOn, setRemindersOn] = useState(activityRemindersEnabled);
+  const [friendsOn, setFriendsOn] = useState(friendsInSessionEnabled);
+  const toggleFriends = () => {
+    const next = !friendsOn;
+    setFriendsOn(next);
+    setFriendsInSessionEnabled(next);
+  };
   const toggleReminders = () => {
     const next = !remindersOn;
     setRemindersOn(next);
@@ -680,6 +691,33 @@ export default function SettingsPage() {
             <span
               className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white stay-light shadow transition-transform ${
                 barbellModeEnabled && isPro ? "translate-x-5" : "translate-x-0"
+              }`}
+            />
+          </button>
+        </div>
+
+        <div className="w-full flex items-center gap-3 px-4 py-4 border-b border-black/5 last:border-b-0">
+          <div className="icon-tile w-9 h-9 rounded-xl bg-white/60 flex items-center justify-center flex-shrink-0">
+            <Users size={16} className="text-[#c9552c]" />
+          </div>
+          <div className="flex-1 text-left">
+            <p className="text-sm font-bold text-gray-900 uppercase">
+              {t("profile.friendsInSessionTitle")}
+            </p>
+            <p className="text-xs text-gray-500 mt-0.5">
+              {t("profile.friendsInSessionDesc")}
+            </p>
+          </div>
+          <button
+            onClick={toggleFriends}
+            className={`w-11 h-6 rounded-full relative flex-shrink-0 transition-colors ${
+              friendsOn ? "bg-[#3a9e6e]" : "bg-gray-300"
+            }`}
+            aria-label={t("profile.friendsInSessionAria")}
+          >
+            <span
+              className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white stay-light shadow transition-transform ${
+                friendsOn ? "translate-x-5" : "translate-x-0"
               }`}
             />
           </button>

@@ -357,6 +357,10 @@
     "addExercise": "Ajouter un exercice",
     "suggestionsFor": "Suggestions pour {{group}}",
     "seeAll": "Tout voir",
+    "friends": {
+      "title": "Records de tes amis",
+      "hint": "Leur meilleure charge sur cet exercice, mise à jour en direct."
+    },
     "presetSuggestion": {
       "title": "Preset suggéré",
       "load": "Charger ce preset",
@@ -574,6 +578,9 @@
     "remindersTitle": "Rappels d'entraînement",
     "remindersDesc": "Une notif si une séance reste ouverte ou après quelques jours sans entraînement",
     "remindersAria": "Activer les rappels d'entraînement",
+    "friendsInSessionTitle": "Amis pendant les séances",
+    "friendsInSessionDesc": "Voir sur chaque exercice le record de tes amis qui le font aussi",
+    "friendsInSessionAria": "Afficher les records de mes amis pendant les séances",
     "tour": {
       "account": {
         "title": "Compte",

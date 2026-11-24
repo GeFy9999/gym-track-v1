@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   useLocation,
   useNavigate,
@@ -45,6 +45,12 @@ import ExerciseReorderList from "../components/session/ExerciseReorderList";
 import ExerciseCard from "../components/session/ExerciseCard";
 import AddExercisePanel from "../components/session/AddExercisePanel";
 import ExerciseSuggestions from "../components/session/ExerciseSuggestions";
+import {
+  friendsInSessionEnabled,
+  inUnit,
+  type FriendRecord,
+} from "../components/session/FriendsOnExercise";
+import { useLiveEvent } from "../lib/live";
 import PresetSuggestion, {
   useSuggestedHubPreset,
 } from "../components/session/PresetSuggestion";
@@ -87,6 +93,14 @@ const getSupersetColor = (supersetId: string) => {
   let hash = 0;
   for (const char of supersetId) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
   return SUPERSET_COLORS[hash % SUPERSET_COLORS.length];
+};
+
+const currentUserId = () => {
+  try {
+    return JSON.parse(localStorage.getItem("user") ?? "null")?.id ?? "";
+  } catch {
+    return "";
+  }
 };
 
 export default function SessionPage() {
@@ -236,6 +250,44 @@ export default function SessionPage() {
   );
   const [showPresetPicker, setShowPresetPicker] = useState(false);
   const suggestedPreset = useSuggestedHubPreset(session?.muscleGroup ?? null);
+
+  // Friends' best weight on each exercise of the session, shown on the
+  // cards (setting in Settings). Refreshed live when a friend trains.
+  const [friendRecords, setFriendRecords] = useState<
+    Record<string, FriendRecord[]>
+  >({});
+  const exerciseIdsKey = session
+    ? [...new Set(session.sessionExercises.map((se) => se.exercise.id))]
+        .sort()
+        .join(",")
+    : "";
+  const loadFriendRecords = useCallback(() => {
+    if (!exerciseIdsKey || !friendsInSessionEnabled()) return;
+    const viewerUnit = getWeightUnit();
+    cachedJson<{ exerciseId: string; friends: FriendRecord[] }[]>(
+      `/friends/records?exerciseIds=${encodeURIComponent(exerciseIdsKey)}`,
+      { cacheKey: "friends-records" },
+    )
+      .then(({ data }) => {
+        const byExercise: Record<string, FriendRecord[]> = {};
+        for (const entry of data) {
+          // Sorted here, in one unit: friends may log in kg or lb.
+          byExercise[entry.exerciseId] = [...entry.friends].sort(
+            (a, b) =>
+              inUnit(b.weight, b.unit, viewerUnit) -
+              inUnit(a.weight, a.unit, viewerUnit),
+          );
+        }
+        setFriendRecords(byExercise);
+      })
+      .catch(() => {});
+  }, [exerciseIdsKey]);
+  useEffect(() => {
+    loadFriendRecords();
+  }, [loadFriendRecords]);
+  useLiveEvent("profile", (data) => {
+    if (data.userId !== currentUserId()) loadFriendRecords();
+  });
 
   // Opened from the presets hub's "start a workout": load that preset into
   // the session once both are known, then forget it (a reload mustn't
@@ -1133,6 +1185,7 @@ export default function SessionPage() {
               <ExerciseCard
                 key={se.id}
                 se={se}
+                friends={readOnly ? undefined : friendRecords[se.exercise.id]}
                 seIndex={seIndex}
                 totalExercises={session.sessionExercises.length}
                 loadingType={loadingType}

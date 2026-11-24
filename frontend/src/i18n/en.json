@@ -357,6 +357,10 @@
     "addExercise": "Add an exercise",
     "suggestionsFor": "Suggestions for {{group}}",
     "seeAll": "See all",
+    "friends": {
+      "title": "Your friends' records",
+      "hint": "Their best weight on this exercise, updated live."
+    },
     "presetSuggestion": {
       "title": "Suggested preset",
       "load": "Load this preset",
@@ -574,6 +578,9 @@
     "remindersTitle": "Workout reminders",
     "remindersDesc": "A notification if a workout is left open or after a few days without training",
     "remindersAria": "Enable workout reminders",
+    "friendsInSessionTitle": "Friends during workouts",
+    "friendsInSessionDesc": "See on each exercise the record of your friends who do it too",
+    "friendsInSessionAria": "Show my friends' records during workouts",
     "tour": {
       "account": {
         "title": "Account",
