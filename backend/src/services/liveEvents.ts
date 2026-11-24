@@ -14,7 +14,10 @@ export type LiveEventType =
   | "friends"
   // A rivalry changed or a rival progressed: data { rivalryId, kind,
   // title?, body? } (title/body: what the push notification said).
-  | "rival";
+  | "rival"
+  // A piece of news to show (services/notify.ts): data { kind, title,
+  // body, url }.
+  | "notice";
 
 const connections = new Map<string, Set<Response>>();
 

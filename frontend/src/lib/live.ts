@@ -8,7 +8,7 @@ import { API_URL } from "./api";
 // something listens, reopened after a drop or when the app comes back to
 // the foreground.
 
-export type LiveEventType = "profile" | "friends" | "rival";
+export type LiveEventType = "profile" | "friends" | "rival" | "notice";
 type Handler = (data: Record<string, unknown>) => void;
 
 const handlers = new Map<LiveEventType, Set<Handler>>();

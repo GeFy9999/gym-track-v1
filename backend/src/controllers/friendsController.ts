@@ -15,12 +15,18 @@ import {
   unfriend,
 } from "../services/socialService.js";
 import { notifyUsers } from "../services/liveEvents.js";
+import { notifySocial } from "../services/notify.js";
+import { prisma } from "../prisma.js";
 import { sendServerError } from "../utils/errorResponse.js";
 import { optionalString } from "../utils/requestBody.js";
 
 export const friendsRouter = express.Router();
 
 const MAX_RECORD_EXERCISES = 50;
+
+const nameOf = async (userId: string) =>
+  (await prisma.user.findUnique({ where: { id: userId }, select: { name: true } }))
+    ?.name ?? "";
 
 // GET /api/friends - friends, and requests received and sent.
 friendsRouter.get("/", authMiddleware, async (req: AuthRequest, res) => {
@@ -77,6 +83,15 @@ friendsRouter.post(
         return res.status(status).json({ error: result.error });
       }
       notifyUsers([result.user.id, req.userId!], "friends");
+      const me = req.userId!;
+      // They hear about it: a new request, or (they had asked us first)
+      // that it's a yes.
+      void notifySocial(
+        result.user.id,
+        result.status === "friends" ? "friendAccepted" : "friendRequest",
+        await nameOf(me),
+        result.status === "friends" ? `/friends/${me}` : "/friends",
+      );
       return res.status(result.status === "friends" ? 200 : 201).json(result);
     } catch (error) {
       return sendServerError(res, error);
@@ -96,6 +111,7 @@ friendsRouter.post(
         return res.status(400).json({ error: "too_many_friends" });
       }
       notifyUsers([result.id, req.userId!], "friends");
+      void notifySocial(result.id, "friendAccepted", await nameOf(req.userId!), `/friends/${req.userId!}`);
       return res.status(200).json({ status: "friends", user: result });
     } catch (error) {
       return sendServerError(res, error);

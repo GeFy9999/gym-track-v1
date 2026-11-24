@@ -250,9 +250,17 @@ export default function RivalPage() {
                       {theirsWin && <Crown size={16} />}
                     </p>
                   </div>
-                  <div className="flex h-2 rounded-full overflow-hidden mt-2 bg-white/60">
-                    <div className="bg-[#c9552c] transition-all duration-500" style={{ width: `${myShare}%` }} />
-                    <div className="bg-[#191714] flex-1 transition-all duration-500" />
+                  <div className="flex items-center gap-2 mt-2">
+                    <span className="text-[10px] font-black uppercase tracking-wider text-[#c9552c] flex-shrink-0">
+                      {t("rivals.you")}
+                    </span>
+                    <div className="flex-1 flex h-2 rounded-full overflow-hidden bg-white/60">
+                      <div className="bg-[#c9552c] transition-all duration-500" style={{ width: `${myShare}%` }} />
+                      <div className="bg-[#191714] flex-1 transition-all duration-500" />
+                    </div>
+                    <span className="text-[10px] font-black uppercase tracking-wider text-[#191714] flex-shrink-0 max-w-[30%] truncate">
+                      {r.rival.name.split(" ")[0]}
+                    </span>
                   </div>
                 </div>
               );

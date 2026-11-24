@@ -1,30 +1,37 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Swords, X } from "lucide-react";
+import { Swords, UserPlus, X } from "lucide-react";
 import { useLiveEvent } from "../lib/live";
 
-type Banner = { id: number; title: string; body: string; url: string };
+type Banner = {
+  id: number;
+  title: string;
+  body: string;
+  url: string;
+  icon: "rival" | "friend";
+};
 
-const SHOW_MS = 6000;
+const SHOW_MS = 5000;
 
-// Rival news while the app is open (the same words as the push
-// notification, which Android only shows with the app in the background):
-// slides in at the top, tap to open the rivalry.
+// News while the app is open — a rival passing you, a challenge, a friend
+// request or its answer (the same words as the push notification, which
+// Android only shows with the app in the background): a small card that
+// slides up just above the bottom nav. Tap to open what it's about.
 export default function LiveBanner() {
   const navigate = useNavigate();
   const [banner, setBanner] = useState<Banner | null>(null);
   const [leaving, setLeaving] = useState(false);
 
-  useLiveEvent("rival", (data) => {
+  const show = (data: Record<string, unknown>, icon: Banner["icon"], url: string) => {
     if (typeof data.title !== "string" || typeof data.body !== "string") return;
     setLeaving(false);
-    setBanner({
-      id: Date.now(),
-      title: data.title,
-      body: data.body,
-      url: `/rivals/${String(data.rivalryId)}`,
-    });
-  });
+    setBanner({ id: Date.now(), title: data.title, body: data.body, url, icon });
+  };
+
+  useLiveEvent("rival", (data) => show(data, "rival", `/rivals/${String(data.rivalryId)}`));
+  useLiveEvent("notice", (data) =>
+    show(data, "friend", typeof data.url === "string" ? data.url : "/friends"),
+  );
 
   useEffect(() => {
     if (!banner) return;
@@ -37,15 +44,22 @@ export default function LiveBanner() {
   }, [banner]);
 
   if (!banner) return null;
+  const Icon = banner.icon === "rival" ? Swords : UserPlus;
 
   return (
     <div
-      className="fixed inset-x-0 top-0 z-[70] px-3 pointer-events-none"
-      style={{ paddingTop: "max(0.75rem, env(safe-area-inset-top))" }}
+      className="fixed inset-x-0 z-[70] px-3 pointer-events-none"
+      style={{
+        // Just above the bottom nav (0 when it's hidden), clear of the
+        // phone's gesture bar.
+        bottom:
+          "calc(var(--bottom-nav-height, 0px) + max(0.75rem, env(safe-area-inset-bottom)))",
+      }}
     >
       <div
-        className={`pointer-events-auto max-w-md mx-auto flex items-center gap-3 bg-[#191714] text-white rounded-2xl pl-3 pr-2 py-3 shadow-2xl ring-1 ring-white/10 transition-all duration-300 ${
-          leaving ? "opacity-0 -translate-y-4" : "animate-slide-up"
+        key={banner.id}
+        className={`pointer-events-auto max-w-sm mx-auto flex items-center gap-2.5 bg-[#191714] text-white rounded-2xl pl-2.5 pr-1.5 py-2 shadow-2xl ring-1 ring-white/10 transition-all duration-300 ${
+          leaving ? "opacity-0 translate-y-3" : "animate-slide-up"
         }`}
       >
         <button
@@ -53,22 +67,22 @@ export default function LiveBanner() {
             setBanner(null);
             navigate(banner.url);
           }}
-          className="flex-1 min-w-0 flex items-center gap-3 text-left"
+          className="flex-1 min-w-0 flex items-center gap-2.5 text-left"
         >
-          <div className="w-10 h-10 rounded-xl bg-[#c9552c] flex items-center justify-center flex-shrink-0">
-            <Swords size={18} />
+          <div className="w-8 h-8 rounded-xl bg-[#c9552c] flex items-center justify-center flex-shrink-0">
+            <Icon size={15} />
           </div>
           <div className="min-w-0">
-            <p className="text-sm font-black truncate">{banner.title}</p>
-            <p className="text-xs text-white/75 line-clamp-2">{banner.body}</p>
+            <p className="text-xs font-black truncate">{banner.title}</p>
+            <p className="text-[11px] text-white/75 line-clamp-2 leading-snug">{banner.body}</p>
           </div>
         </button>
         <button
           onClick={() => setBanner(null)}
           aria-label="Fermer"
-          className="w-8 h-8 rounded-full flex items-center justify-center text-white/50 flex-shrink-0"
+          className="w-7 h-7 rounded-full flex items-center justify-center text-white/50 flex-shrink-0"
         >
-          <X size={16} />
+          <X size={14} />
         </button>
       </div>
     </div>

@@ -275,6 +275,24 @@ describe("live updates", () => {
     expect(text).toContain("event: friends");
   });
 
+  it("sends a notice for a new request, and one when it's accepted", async () => {
+    const a = await registerUser({ name: "Alice" });
+    const b = await registerUser({ name: "Bob" });
+    const code = await codeOf(b.token);
+    const toB = await waitFor(b.token, () => sendRequest(a.token, code), /event: notice/);
+    expect(toB).toContain("Alice veut être ton ami");
+    expect(toB).toContain('"url":"/friends"');
+
+    const incoming = (await request(app).get("/api/friends").set(auth(b.token))).body.incoming;
+    const toA = await waitFor(
+      a.token,
+      () => request(app).post(`/api/friends/requests/${incoming[0].id}/accept`).set(auth(b.token)),
+      /event: notice/,
+    );
+    expect(toA).toContain("Bob a accepté ta demande");
+    expect(toA).toContain(`"url":"/friends/${b.user.id}"`);
+  });
+
   it("tells friends when someone's profile changes", async () => {
     const { a, b } = await makeFriends();
     const text = await waitFor(
