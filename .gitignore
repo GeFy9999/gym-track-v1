@@ -3,3 +3,5 @@ dist/
 .env
 .DS_Store
 dev.db
+# Firebase Android config (push notifications): restored from a CI secret.
+frontend/android/app/google-services.json
