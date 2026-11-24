@@ -11,19 +11,25 @@ import {
   Settings,
   Shield,
   Upload,
+  UserPlus,
+  Users,
   X,
 } from "lucide-react";
+import Avatar from "../Avatar";
 
 type Item = {
   to: string;
   labelKey: string;
   icon: ComponentType<{ size?: number; className?: string }>;
+  // A count in a bubble (friend requests waiting).
+  count?: number;
 };
 
 type Props = {
   name: string;
-  initials: string;
+  avatarUrl: string | null;
   isPro: boolean;
+  incomingRequests: number;
   onClose: () => void;
 };
 
@@ -33,7 +39,13 @@ const DRAG_THRESHOLD = 70;
 
 // The pages that aren't in the bottom nav, in a panel sliding in from the
 // right of the Profile page.
-export default function ProfileMenu({ name, initials, isPro, onClose }: Props) {
+export default function ProfileMenu({
+  name,
+  avatarUrl,
+  isPro,
+  incomingRequests,
+  onClose,
+}: Props) {
   const navigate = useNavigate();
   const { t } = useTranslation();
   const [shown, setShown] = useState(false);
@@ -90,6 +102,18 @@ export default function ProfileMenu({ name, initials, isPro, onClose }: Props) {
 
   const sections: { titleKey: string; items: Item[] }[] = [
     {
+      titleKey: "profilePage.menu.social",
+      items: [
+        {
+          to: "/friends",
+          labelKey: "profilePage.menu.friends",
+          icon: Users,
+          count: incomingRequests,
+        },
+        { to: "/friends?add=1", labelKey: "profilePage.menu.addFriend", icon: UserPlus },
+      ],
+    },
+    {
       titleKey: "profilePage.menu.account",
       items: [
         { to: "/settings", labelKey: "profilePage.menu.settings", icon: Settings },
@@ -135,9 +159,7 @@ export default function ProfileMenu({ name, initials, isPro, onClose }: Props) {
         }}
       >
         <div className="flex items-center gap-3 px-5 pb-5">
-          <div className="w-11 h-11 rounded-full bg-[#c9552c] flex items-center justify-center text-sm font-black text-white flex-shrink-0">
-            {initials}
-          </div>
+          <Avatar name={name} avatarUrl={avatarUrl} />
           <p className="flex-1 min-w-0 text-sm font-black uppercase text-gray-900 truncate">
             {name}
           </p>
@@ -157,7 +179,7 @@ export default function ProfileMenu({ name, initials, isPro, onClose }: Props) {
                 {t(section.titleKey)}
               </p>
               <div className="bg-[#ece7dd] rounded-2xl overflow-hidden">
-                {section.items.map(({ to, labelKey, icon: Icon }, i) => (
+                {section.items.map(({ to, labelKey, icon: Icon, count }, i) => (
                   <button
                     key={to}
                     onClick={() => close(() => navigate(to))}
@@ -171,6 +193,11 @@ export default function ProfileMenu({ name, initials, isPro, onClose }: Props) {
                     <span className="flex-1 min-w-0 text-[13px] font-bold uppercase text-gray-900 leading-tight">
                       {t(labelKey)}
                     </span>
+                    {!!count && (
+                      <span className="min-w-5 h-5 px-1.5 rounded-full bg-[#c9552c] text-white text-[10px] font-black flex items-center justify-center flex-shrink-0">
+                        {count}
+                      </span>
+                    )}
                     <ChevronRight size={14} className="text-gray-400 flex-shrink-0" />
                   </button>
                 ))}

@@ -15,6 +15,7 @@ import { Capacitor } from "@capacitor/core";
 import { App as CapacitorApp } from "@capacitor/app";
 import { syncLoyaltyReminders } from "./lib/loyaltyReminders";
 import { cancelActivityReminders } from "./lib/activityReminders";
+import { PENDING_FRIEND_CODE_KEY } from "./lib/social";
 import { lazyPage } from "./lib/lazyPage";
 import AnalyticsConsent from "./components/AnalyticsConsent";
 import { clearLocalStorageKeepingConsent, trackScreen } from "./lib/analytics";
@@ -42,6 +43,8 @@ const SessionPage = lazyPage(() => import("./pages/Session.tsx"));
 const HistoryPage = lazyPage(() => import("./pages/History.tsx"));
 const ProfilePage = lazyPage(() => import("./pages/Profile.tsx"));
 const SettingsPage = lazyPage(() => import("./pages/Settings.tsx"));
+const FriendsPage = lazyPage(() => import("./pages/Friends.tsx"));
+const AddFriendLinkPage = lazyPage(() => import("./pages/AddFriendLink.tsx"));
 const ForgotPasswordPage = lazyPage(() => import("./pages/ForgotPassword.tsx"));
 const ResetPasswordPage = lazyPage(() => import("./pages/ResetPassword.tsx"));
 const VerifyEmailPendingPage = lazyPage(() => import("./pages/VerifyEmailPending.tsx"));
@@ -64,6 +67,8 @@ const ALL_PAGES = [
   HistoryPage,
   ProfilePage,
   SettingsPage,
+  FriendsPage,
+  AddFriendLinkPage,
   ForgotPasswordPage,
   ResetPasswordPage,
   VerifyEmailPendingPage,
@@ -241,7 +246,8 @@ function AppShell() {
       "/legal",
     ].includes(location.pathname) ||
     location.pathname.startsWith("/session/") ||
-    location.pathname.startsWith("/exercise/");
+    location.pathname.startsWith("/exercise/") ||
+    location.pathname.startsWith("/friend");
 
   const getApiHealth = async (): Promise<void> => {
     try {
@@ -259,6 +265,22 @@ function AppShell() {
   useEffect(() => {
     getApiHealth();
   }, []);
+
+  // An invitation link opened signed out (pages/AddFriendLink.tsx): back
+  // to it once signed in.
+  const navigateTo = useNavigate();
+  useEffect(() => {
+    if (!localStorage.getItem("token")) return;
+    if (location.pathname.startsWith("/friend/")) return;
+    let pending: string | null = null;
+    try {
+      pending = localStorage.getItem(PENDING_FRIEND_CODE_KEY);
+      if (pending) localStorage.removeItem(PENDING_FRIEND_CODE_KEY);
+    } catch {
+      // Storage unavailable.
+    }
+    if (pending) navigateTo(`/friend/${encodeURIComponent(pending)}`);
+  }, [location.pathname, navigateTo]);
 
   useEffect(() => {
     trackScreen(location.pathname);
@@ -367,6 +389,23 @@ function AppShell() {
                 </ProtectedRoute>
               }
             />
+            <Route
+              path="/friends"
+              element={
+                <ProtectedRoute>
+                  <FriendsPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/friends/:userId"
+              element={
+                <ProtectedRoute>
+                  <ProfilePage />
+                </ProtectedRoute>
+              }
+            />
+            <Route path="/friend/:code" element={<AddFriendLinkPage />} />
             <Route
               path="/exercises"
               element={
