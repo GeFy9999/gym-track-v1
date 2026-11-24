@@ -5,7 +5,7 @@
 // California CCPA for a small app with no ads, and only opt-in anonymous
 // usage statistics (PostHog) plus error reports without personal data (Sentry).
 
-export const PRIVACY_LAST_UPDATED = "2026-11-15";
+export const PRIVACY_LAST_UPDATED = "2026-11-23";
 
 // A piece of text, or a link inside it. Links starting with "/" are app
 // routes; the site turns them into https://gymstrack.com links.
@@ -46,6 +46,7 @@ export const PRIVACY_CONTENT: Record<"fr" | "en", PrivacyContent> = {
           ["Compte : nom, adresse courriel, mot de passe (stocké chiffré, jamais en clair) ou compte Google associé, langue et préférences (unité de poids, minuteur de repos), et comment tu as connu GymsTrack si tu réponds à cette question facultative au premier lancement."],
           ["Entraînement : séances, exercices, séries, charges, répétitions, notes personnelles et exercices personnalisés."],
           ["Poids corporel et photos de progression, seulement si tu choisis de les ajouter."],
+          ["Profil et amis : photo de profil si tu en ajoutes une, ton code ami, tes amis et les demandes d'amis envoyées ou reçues, et les graphiques que tu choisis d'afficher sur ton profil."],
           ["Abonnement : statut Pro, formule, dates de renouvellement, historique de fidélité et identifiants d'achat (Stripe ou Google Play). Nous ne voyons jamais ton numéro de carte."],
           ["Formulaire de contact : nom, courriel et message que tu nous envoies."],
           ["Données techniques : adresse IP et informations de requête, traitées par notre serveur pour la sécurité (par exemple limiter les abus) et, sur le web, pour estimer ta monnaie afin d'afficher un équivalent des prix (recherche faite sur notre serveur, adresse non conservée), sans profilage."],
@@ -63,9 +64,17 @@ export const PRIVACY_CONTENT: Record<"fr" | "en", PrivacyContent> = {
         ],
       },
       {
+        title: "Ce que tes amis voient",
+        paragraphs: [
+          ["Les fonctions sociales sont facultatives. Si tu ajoutes des amis (en partageant ton code ou ton lien d'invitation, ou en acceptant une demande), chacun d'eux voit ton nom, ta photo de profil, ta date d'inscription, ton nombre de séances, tes semaines d'affilée, tes records, les graphiques que tu affiches sur ton profil, et ta meilleure charge sur les exercices qu'il fait aussi. Jamais ton courriel, ton poids corporel, tes photos de progression ni tes notes."],
+          ["Personne d'autre que tes amis ne voit ton profil. Tu peux retirer un ami ou ta photo à tout moment, et masquer les records de tes amis pendant tes séances dans Paramètres."],
+        ],
+      },
+      {
         title: "Pourquoi nous les utilisons (et sur quelle base)",
         items: [
           ["Faire fonctionner l'app et ton compte, et fournir l'abonnement Pro — exécution du contrat."],
+          ["Fonctions sociales (profil, amis, records partagés avec tes amis), seulement si tu ajoutes des amis — exécution du contrat ; ta photo de profil — ton consentement."],
           ["Poids corporel, photos et connexion avec Google — ton consentement."],
           ["Statistiques d'utilisation anonymes, pour savoir quoi améliorer — ton consentement, demandé au premier lancement et retirable à tout moment dans Paramètres → Confidentialité."],
           ["Comment tu as connu GymsTrack, pour savoir où faire connaître l'app — ton consentement : la question est facultative et peut être passée."],
@@ -168,6 +177,7 @@ export const PRIVACY_CONTENT: Record<"fr" | "en", PrivacyContent> = {
           ["Account: name, email address, password (stored encrypted, never in plain text) or linked Google account, language and preferences (weight unit, rest timer), and how you heard about GymsTrack if you answer that optional question on first launch."],
           ["Training: sessions, exercises, sets, loads, reps, personal notes and custom exercises."],
           ["Body weight and progress photos, only if you choose to add them."],
+          ["Profile and friends: your profile picture if you add one, your friend code, your friends and the friend requests you send or receive, and the charts you choose to show on your profile."],
           ["Subscription: Pro status, plan, renewal dates, loyalty history and purchase identifiers (Stripe or Google Play). We never see your card number."],
           ["Contact form: the name, email and message you send us."],
           ["Technical data: IP address and request information, processed by our server for security (for example to limit abuse) and, on the web, to estimate your currency so prices can show an equivalent (looked up on our server, address not stored), without profiling."],
@@ -185,9 +195,17 @@ export const PRIVACY_CONTENT: Record<"fr" | "en", PrivacyContent> = {
         ],
       },
       {
+        title: "What your friends see",
+        paragraphs: [
+          ["Social features are optional. If you add friends (by sharing your code or invitation link, or by accepting a request), each of them sees your name, profile picture, sign-up date, number of workouts, weeks in a row, records, the charts you show on your profile, and your best weight on the exercises they do too. Never your email, body weight, progress photos or notes."],
+          ["Nobody but your friends sees your profile. You can remove a friend or your picture at any time, and hide your friends' records during your workouts in Settings."],
+        ],
+      },
+      {
         title: "Why we use it (and on what basis)",
         items: [
           ["Running the app and your account, and providing the Pro subscription — performance of the contract."],
+          ["Social features (profile, friends, records shared with your friends), only if you add friends — performance of the contract; your profile picture — your consent."],
           ["Body weight, photos and signing in with Google — your consent."],
           ["Anonymous usage statistics, to know what to improve — your consent, asked on first launch and withdrawable anytime in Settings → Privacy."],
           ["How you heard about GymsTrack, to know where to spread the word — your consent: the question is optional and can be skipped."],
