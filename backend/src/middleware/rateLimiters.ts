@@ -41,3 +41,14 @@ export const contactLimiter = rateLimit({
   legacyHeaders: false,
   message: { error: "Trop de messages envoyés, réessaie plus tard." },
 });
+
+// Friend requests by code: plenty for adding friends, far too slow to guess
+// codes. Counted per signed-in user (mount after authMiddleware).
+export const friendRequestLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => (req as { userId?: string }).userId ?? "anonymous",
+  message: { error: "Trop de tentatives, réessaie dans quelques minutes." },
+});

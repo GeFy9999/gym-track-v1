@@ -28,6 +28,14 @@ model User {
   customExercises         Exercise[]
   exercisePresets         ExercisePreset[]
   profileCharts           ProfileChart[]
+  // Social: the code others enter (or open as a link) to send a friend
+  // request — made on first use, 8 characters without look-alikes.
+  friendCode              String?               @unique
+  avatar                  UserAvatar?
+  friendshipsA            Friendship[]          @relation("friendA")
+  friendshipsB            Friendship[]          @relation("friendB")
+  sentFriendRequests      FriendRequest[]       @relation("requestFrom")
+  receivedFriendRequests  FriendRequest[]       @relation("requestTo")
   recoveryEmail           String?
   weightUnit              String                @default("lb")
   restTimerSeconds        Int                   @default(120)
@@ -295,4 +303,42 @@ model ProfileChart {
 
   @@unique([userId, exerciseId])
   @@index([exerciseId])
+}
+
+// Profile picture: a 320x320 WebP, kept apart from User so loading a user
+// never loads the image.
+model UserAvatar {
+  userId    String   @id
+  data      Bytes
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// Two users who are friends: one row per pair, userAId < userBId.
+model Friendship {
+  id        String   @id @default(uuid())
+  userAId   String
+  userBId   String
+  createdAt DateTime @default(now())
+
+  userA User @relation("friendA", fields: [userAId], references: [id], onDelete: Cascade)
+  userB User @relation("friendB", fields: [userBId], references: [id], onDelete: Cascade)
+
+  @@unique([userAId, userBId])
+  @@index([userBId])
+}
+
+// A friend request waiting for the other user's answer.
+model FriendRequest {
+  id        String   @id @default(uuid())
+  fromId    String
+  toId      String
+  createdAt DateTime @default(now())
+
+  from User @relation("requestFrom", fields: [fromId], references: [id], onDelete: Cascade)
+  to   User @relation("requestTo", fields: [toId], references: [id], onDelete: Cascade)
+
+  @@unique([fromId, toId])
+  @@index([toId])
 }

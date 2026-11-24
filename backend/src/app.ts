@@ -19,6 +19,10 @@ import { exerciseLoadingTypeRouter } from "./controllers/exerciseLoadingTypeCont
 import { exercisePresetRouter } from "./controllers/exercisePresetController.js";
 import { presetHubRouter } from "./controllers/presetHubController.js";
 import { profileRouter } from "./controllers/profileController.js";
+import { friendsRouter } from "./controllers/friendsController.js";
+import { usersRouter } from "./controllers/usersController.js";
+import { liveRouter } from "./controllers/liveController.js";
+import { notifyProfileOnWrite } from "./services/liveEvents.js";
 import { emailRouter } from "./controllers/emailController.js";
 import { contactRouter } from "./controllers/contactController.js";
 import { importRouter } from "./controllers/importController.js";
@@ -66,6 +70,18 @@ app.post(
 
 app.use(express.json({ limit: "10mb" }));
 
+// Writes that change what a profile shows tell the user's friends, live.
+app.use(
+  [
+    "/api/sets",
+    "/api/sessions",
+    "/api/session-exercises",
+    "/api/tracked-exercises",
+    "/api/profile",
+  ],
+  notifyProfileOnWrite,
+);
+
 app.use("/api/calendar", calendarRouter);
 app.use("/api", metaRouter);
 app.use("/api/exercises", exercisesRouter);
@@ -83,6 +99,9 @@ app.use("/api/exercise-loading-types", exerciseLoadingTypeRouter);
 app.use("/api/exercise-presets", exercisePresetRouter);
 app.use("/api/preset-hub", presetHubRouter);
 app.use("/api/profile", profileRouter);
+app.use("/api/friends", friendsRouter);
+app.use("/api/users", usersRouter);
+app.use("/api/live", liveRouter);
 app.use("/api/email", emailRouter);
 app.use("/api/contact", contactRouter);
 app.use("/api/import", importRouter);

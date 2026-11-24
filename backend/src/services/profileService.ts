@@ -5,6 +5,7 @@ import {
   getWeekStreak,
 } from "./sessionsService.js";
 import { freeHistoryCutoff } from "../utils/freeHistory.js";
+import { avatarUrl } from "./socialService.js";
 
 // What a profile page shows: who it is and their training at a glance.
 // Built for the signed-in user today; friends' profiles (social) will
@@ -34,6 +35,7 @@ export type ProfileChartData = {
 export type Profile = {
   id: string;
   name: string;
+  avatarUrl: string | null;
   memberSince: Date;
   isPro: boolean;
   weightUnit: string;
@@ -65,6 +67,7 @@ export async function buildProfile(userId: string): Promise<Profile | null> {
       createdAt: true,
       isPro: true,
       weightUnit: true,
+      avatar: { select: { updatedAt: true } },
     },
   });
   if (!user) return null;
@@ -106,6 +109,7 @@ export async function buildProfile(userId: string): Promise<Profile | null> {
   return {
     id: user.id,
     name: user.name,
+    avatarUrl: avatarUrl(user.id, user.avatar?.updatedAt),
     memberSince: user.createdAt,
     isPro: user.isPro,
     weightUnit: user.weightUnit,
