@@ -8,6 +8,7 @@ import { useIsPro } from "./useIsPro";
 import { useRestTimerContext } from "../contexts/RestTimerContext";
 import { syncLoyaltyReminders } from "../lib/loyaltyReminders";
 import { cancelActivityReminders } from "../lib/activityReminders";
+import { forgetPushToken } from "../lib/push";
 import { clearLocalStorageKeepingConsent, resetAnalytics } from "../lib/analytics";
 import { formatMoney, getCachedStorePrices } from "../lib/storePrices";
 
@@ -136,6 +137,7 @@ export function useProfileSettings() {
     stopRestTimer();
     syncLoyaltyReminders(null); // this phone must not remind a signed-out account
     cancelActivityReminders();
+    void forgetPushToken(); // reads the auth token: before it's removed below
     localStorage.removeItem("token");
     localStorage.removeItem("user");
     localStorage.removeItem("weightSnooze");

@@ -1049,6 +1049,7 @@
       "social": "Social",
       "friends": "Friends",
       "addFriend": "Add a friend",
+      "rivals": "Challenges",
       "account": "Account",
       "training": "Training",
       "about": "About",
@@ -1107,6 +1108,57 @@
       "already_friends": "You're already friends.",
       "too_many_friends": "200 friends limit reached.",
       "rate_limited": "Too many attempts, try again in a few minutes.",
+      "generic": "Something went wrong. Try again."
+    }
+  },
+  "rivals": {
+    "title": "My challenges",
+    "subtitle": "You against your friends",
+    "challenge": "Challenge",
+    "options": "Options",
+    "you": "You",
+    "vs": "You vs {{name}}",
+    "lead": "Exercises led",
+    "common": "Exercises in common",
+    "noCommon": "No exercise in common with {{name}} yet. Do the same exercises to face off!",
+    "accept": "Accept",
+    "decline": "Decline",
+    "end": "End the challenge",
+    "withdraw": "Cancel the challenge",
+    "toAccept": "To accept",
+    "active": "Ongoing",
+    "sent": "Sent",
+    "ended": "Finished",
+    "empty": "No challenges yet. Open a friend's profile and challenge them!",
+    "notFound": "This challenge no longer exists.",
+    "error": "Something went wrong. Try again.",
+    "challengeCta": "Challenge as rival",
+    "seeOurs": "Our challenge · {{score}}",
+    "seePending": "Challenge pending",
+    "challengeWith": "Challenge with {{name}}",
+    "challengeHint": "You'll be compared on the exercises you both do. Each new record notifies the other.",
+    "duration": "Duration",
+    "durations": {
+      "none": "No end",
+      "1w": "1 week",
+      "2w": "2 weeks",
+      "1m": "1 month",
+      "date": "Until…"
+    },
+    "launch": "Start the challenge",
+    "status": {
+      "challengesYou": "{{name}} challenges you!",
+      "waitingFor": "Waiting for {{name}}",
+      "endsOn": "Ends on {{date}}",
+      "noEnd": "No end date",
+      "won": "Victory 🏆",
+      "lost": "Defeat",
+      "tie": "Tie"
+    },
+    "errors": {
+      "not_friends": "You're no longer friends.",
+      "already": "A challenge is already going on with this friend.",
+      "invalid_end": "Pick a date within the coming year.",
       "generic": "Something went wrong. Try again."
     }
   }

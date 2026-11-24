@@ -1049,6 +1049,7 @@
       "social": "Social",
       "friends": "Amis",
       "addFriend": "Ajouter un ami",
+      "rivals": "Défis",
       "account": "Compte",
       "training": "Entraînement",
       "about": "À propos",
@@ -1107,6 +1108,57 @@
       "already_friends": "Vous êtes déjà amis.",
       "too_many_friends": "Limite de 200 amis atteinte.",
       "rate_limited": "Trop de tentatives, réessaie dans quelques minutes.",
+      "generic": "Une erreur est survenue. Réessaie."
+    }
+  },
+  "rivals": {
+    "title": "Mes défis",
+    "subtitle": "Toi contre tes amis",
+    "challenge": "Défi",
+    "options": "Options",
+    "you": "Toi",
+    "vs": "Toi vs {{name}}",
+    "lead": "Exercices menés",
+    "common": "Exercices en commun",
+    "noCommon": "Aucun exercice en commun avec {{name}} pour l'instant. Faites les mêmes exercices pour vous affronter !",
+    "accept": "Accepter",
+    "decline": "Refuser",
+    "end": "Terminer le défi",
+    "withdraw": "Annuler le défi",
+    "toAccept": "À accepter",
+    "active": "En cours",
+    "sent": "Envoyés",
+    "ended": "Terminés",
+    "empty": "Aucun défi pour l'instant. Ouvre le profil d'un ami et défie-le en rival !",
+    "notFound": "Ce défi n'existe plus.",
+    "error": "Une erreur est survenue. Réessaie.",
+    "challengeCta": "Défier en rival",
+    "seeOurs": "Notre défi · {{score}}",
+    "seePending": "Défi en attente",
+    "challengeWith": "Défi avec {{name}}",
+    "challengeHint": "Vous serez comparés sur les exercices que vous faites tous les deux. À chaque record, l'autre reçoit une notification.",
+    "duration": "Durée",
+    "durations": {
+      "none": "Sans fin",
+      "1w": "1 semaine",
+      "2w": "2 semaines",
+      "1m": "1 mois",
+      "date": "Jusqu'au…"
+    },
+    "launch": "Lancer le défi",
+    "status": {
+      "challengesYou": "{{name}} te défie !",
+      "waitingFor": "En attente de {{name}}",
+      "endsOn": "Se termine le {{date}}",
+      "noEnd": "Sans date de fin",
+      "won": "Victoire 🏆",
+      "lost": "Défaite",
+      "tie": "Égalité"
+    },
+    "errors": {
+      "not_friends": "Vous n'êtes plus amis.",
+      "already": "Un défi est déjà en cours avec cet ami.",
+      "invalid_end": "Choisis une date dans l'année qui vient.",
       "generic": "Une erreur est survenue. Réessaie."
     }
   }

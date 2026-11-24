@@ -16,6 +16,8 @@ import { App as CapacitorApp } from "@capacitor/app";
 import { syncLoyaltyReminders } from "./lib/loyaltyReminders";
 import { cancelActivityReminders } from "./lib/activityReminders";
 import { PENDING_FRIEND_CODE_KEY } from "./lib/social";
+import { initPush } from "./lib/push";
+import LiveBanner from "./components/LiveBanner";
 import { lazyPage } from "./lib/lazyPage";
 import AnalyticsConsent from "./components/AnalyticsConsent";
 import { clearLocalStorageKeepingConsent, trackScreen } from "./lib/analytics";
@@ -45,6 +47,8 @@ const ProfilePage = lazyPage(() => import("./pages/Profile.tsx"));
 const SettingsPage = lazyPage(() => import("./pages/Settings.tsx"));
 const FriendsPage = lazyPage(() => import("./pages/Friends.tsx"));
 const AddFriendLinkPage = lazyPage(() => import("./pages/AddFriendLink.tsx"));
+const RivalsPage = lazyPage(() => import("./pages/Rivals.tsx"));
+const RivalPage = lazyPage(() => import("./pages/Rival.tsx"));
 const ForgotPasswordPage = lazyPage(() => import("./pages/ForgotPassword.tsx"));
 const ResetPasswordPage = lazyPage(() => import("./pages/ResetPassword.tsx"));
 const VerifyEmailPendingPage = lazyPage(() => import("./pages/VerifyEmailPending.tsx"));
@@ -69,6 +73,8 @@ const ALL_PAGES = [
   SettingsPage,
   FriendsPage,
   AddFriendLinkPage,
+  RivalsPage,
+  RivalPage,
   ForgotPasswordPage,
   ResetPasswordPage,
   VerifyEmailPendingPage,
@@ -247,7 +253,8 @@ function AppShell() {
     ].includes(location.pathname) ||
     location.pathname.startsWith("/session/") ||
     location.pathname.startsWith("/exercise/") ||
-    location.pathname.startsWith("/friend");
+    location.pathname.startsWith("/friend") ||
+    location.pathname.startsWith("/rivals");
 
   const getApiHealth = async (): Promise<void> => {
     try {
@@ -281,6 +288,12 @@ function AppShell() {
     }
     if (pending) navigateTo(`/friend/${encodeURIComponent(pending)}`);
   }, [location.pathname, navigateTo]);
+
+  // Push notifications, once signed in (no-op until Firebase is set up).
+  const signedIn = !!localStorage.getItem("token");
+  useEffect(() => {
+    if (signedIn) void initPush((url) => navigateTo(url));
+  }, [signedIn, navigateTo]);
 
   useEffect(() => {
     trackScreen(location.pathname);
@@ -407,6 +420,22 @@ function AppShell() {
             />
             <Route path="/friend/:code" element={<AddFriendLinkPage />} />
             <Route
+              path="/rivals"
+              element={
+                <ProtectedRoute>
+                  <RivalsPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/rivals/:id"
+              element={
+                <ProtectedRoute>
+                  <RivalPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
               path="/exercises"
               element={
                 <ProtectedRoute>
@@ -465,6 +494,7 @@ function AppShell() {
           </Routes>
           </Suspense>
           {!hideNav && <BottomNav />}
+          {signedIn && <LiveBanner />}
         </div>
       </div>
     </RestTimerProvider>

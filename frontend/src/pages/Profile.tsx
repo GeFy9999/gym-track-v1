@@ -10,6 +10,7 @@ import {
   Menu,
   MoreHorizontal,
   Plus,
+  Swords,
   Trash2,
   Trophy,
   UserMinus,
@@ -28,6 +29,8 @@ import ProfileMenu from "../components/profile/ProfileMenu";
 import RecordCard from "../components/profile/RecordCard";
 import ChartPickerSheet from "../components/profile/ChartPickerSheet";
 import ProgressLineChart from "../components/charts/ProgressLineChart";
+import ChallengeSheet from "../components/profile/ChallengeSheet";
+import type { RivalrySummary } from "../lib/rivals";
 import Toast from "../components/Toast";
 
 type Profile = {
@@ -125,6 +128,8 @@ export default function ProfilePage() {
   const [removing, setRemoving] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [incomingRequests, setIncomingRequests] = useState(0);
+  const [rivalries, setRivalries] = useState<RivalrySummary[]>([]);
+  const [challenging, setChallenging] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const isOnline = useOnlineStatus();
   const { toast, closingToast, showToast } = useToast();
@@ -146,9 +151,13 @@ export default function ProfilePage() {
   }, [isMe, friendId]);
 
   const loadRequests = useCallback(() => {
-    if (!isMe) return;
-    cachedJson<{ incoming: unknown[] }>("/friends")
-      .then(({ data }) => setIncomingRequests(data.incoming.length))
+    if (isMe) {
+      cachedJson<{ incoming: unknown[] }>("/friends")
+        .then(({ data }) => setIncomingRequests(data.incoming.length))
+        .catch(() => {});
+    }
+    cachedJson<RivalrySummary[]>("/rivals")
+      .then(({ data }) => setRivalries(data))
       .catch(() => {});
   }, [isMe]);
 
@@ -163,6 +172,7 @@ export default function ProfilePage() {
   useLiveEvent("profile", (data) => {
     if (data.userId === shownId) load();
   });
+  useLiveEvent("rival", () => loadRequests());
   useLiveEvent("friends", () => {
     loadRequests();
     if (!isMe) load(); // unfriended: the page closes itself below
@@ -254,6 +264,11 @@ export default function ProfilePage() {
     : null;
 
   const showCharts = profile && (isMe || profile.charts.length > 0);
+  // With this friend: the rivalry going on, if any.
+  const rivalryWithFriend = isMe
+    ? null
+    : rivalries.find((r) => r.rival.id === friendId && r.status !== "ended") ?? null;
+  const awaitingChallenges = rivalries.filter((r) => r.awaitingMe).length;
 
   return (
     <div className="min-h-screen bg-[#faf6f1] pb-28">
@@ -284,9 +299,9 @@ export default function ProfilePage() {
             ) : (
               <MoreHorizontal size={20} className="text-white" />
             )}
-            {isMe && incomingRequests > 0 && (
+            {isMe && incomingRequests + awaitingChallenges > 0 && (
               <span className="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-[#c9552c] text-white text-[10px] font-black flex items-center justify-center ring-2 ring-[#191714]">
-                {incomingRequests}
+                {incomingRequests + awaitingChallenges}
               </span>
             )}
           </button>
@@ -340,6 +355,25 @@ export default function ProfilePage() {
               </span>
             )}
           </div>
+          {!isMe && profile && (
+            <button
+              onClick={() =>
+                rivalryWithFriend
+                  ? navigate(`/rivals/${rivalryWithFriend.id}`)
+                  : !needsConnection() && setChallenging(true)
+              }
+              className="mt-4 inline-flex items-center gap-2 bg-[#c9552c] text-white text-xs font-bold uppercase tracking-wide rounded-full px-5 py-2.5 active:scale-[0.97] transition-transform"
+            >
+              <Swords size={15} />
+              {rivalryWithFriend
+                ? rivalryWithFriend.status === "active"
+                  ? t("rivals.seeOurs", {
+                      score: `${rivalryWithFriend.score.me}:${rivalryWithFriend.score.rival}`,
+                    })
+                  : t("rivals.seePending")
+                : t("rivals.challengeCta")}
+            </button>
+          )}
         </div>
       </div>
 
@@ -524,6 +558,15 @@ export default function ProfilePage() {
         </BottomSheet>
       )}
 
+      {challenging && profile && friendId && (
+        <ChallengeSheet
+          friendId={friendId}
+          friendName={profile.name}
+          onClose={() => setChallenging(false)}
+          onCreated={(r) => navigate(`/rivals/${r.id}`)}
+        />
+      )}
+
       {friendSheet && (
         <BottomSheet title={name} onClose={() => setFriendSheet(false)}>
           {(close) => (
@@ -545,6 +588,7 @@ export default function ProfilePage() {
           avatarUrl={profile?.avatarUrl ?? null}
           isPro={isPro}
           incomingRequests={incomingRequests}
+          awaitingChallenges={awaitingChallenges}
           onClose={() => setMenuOpen(false)}
         />
       )}

@@ -10,6 +10,7 @@ import {
   Scale,
   Settings,
   Shield,
+  Swords,
   Upload,
   UserPlus,
   Users,
@@ -30,6 +31,7 @@ type Props = {
   avatarUrl: string | null;
   isPro: boolean;
   incomingRequests: number;
+  awaitingChallenges: number;
   onClose: () => void;
 };
 
@@ -44,6 +46,7 @@ export default function ProfileMenu({
   avatarUrl,
   isPro,
   incomingRequests,
+  awaitingChallenges,
   onClose,
 }: Props) {
   const navigate = useNavigate();
@@ -111,6 +114,12 @@ export default function ProfileMenu({
           count: incomingRequests,
         },
         { to: "/friends?add=1", labelKey: "profilePage.menu.addFriend", icon: UserPlus },
+        {
+          to: "/rivals",
+          labelKey: "profilePage.menu.rivals",
+          icon: Swords,
+          count: awaitingChallenges,
+        },
       ],
     },
     {
