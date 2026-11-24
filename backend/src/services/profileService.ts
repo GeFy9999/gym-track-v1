@@ -11,7 +11,8 @@ import { avatarUrl } from "./socialService.js";
 // Built for the signed-in user today; friends' profiles (social) will
 // reuse it, so it holds nothing private (no email, no billing).
 
-const MAX_RECORDS = 6;
+// The profile shows 4, the rest behind "See more".
+const MAX_RECORDS = 12;
 export const MAX_CHARTS = 6;
 
 export type ProfileRecord = {

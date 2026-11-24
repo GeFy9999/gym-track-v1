@@ -6,13 +6,19 @@ type Props = {
   children: ReactNode[];
   // Shown before "See more".
   visible?: number;
+  // The grid's columns and gaps.
+  gridClassName?: string;
 };
 
-const GRID = "grid grid-cols-2 lg:grid-cols-4 gap-3";
+const DEFAULT_GRID = "grid grid-cols-2 lg:grid-cols-4 gap-3";
 
 // A grid of cards showing the first few, the rest unrolling under a
 // "See more" button (and rolling back up with "See less").
-export default function ExpandableCardGrid({ children, visible = 4 }: Props) {
+export default function ExpandableCardGrid({
+  children,
+  visible = 4,
+  gridClassName = DEFAULT_GRID,
+}: Props) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const first = children.slice(0, visible);
@@ -20,7 +26,7 @@ export default function ExpandableCardGrid({ children, visible = 4 }: Props) {
 
   return (
     <div>
-      <div className={GRID}>{first}</div>
+      <div className={gridClassName}>{first}</div>
 
       {rest.length > 0 && (
         <>
@@ -33,7 +39,7 @@ export default function ExpandableCardGrid({ children, visible = 4 }: Props) {
             inert={!open}
           >
             <div className="overflow-hidden">
-              <div className={`${GRID} pt-3`}>{rest}</div>
+              <div className={`${gridClassName} pt-3`}>{rest}</div>
             </div>
           </div>
 

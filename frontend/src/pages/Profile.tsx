@@ -32,6 +32,7 @@ import ProgressLineChart from "../components/charts/ProgressLineChart";
 import ChallengeSheet from "../components/profile/ChallengeSheet";
 import type { RivalrySummary } from "../lib/rivals";
 import Toast from "../components/Toast";
+import ExpandableCardGrid from "../components/stats/ExpandableCardGrid";
 
 type Profile = {
   id: string;
@@ -435,7 +436,7 @@ export default function ProfilePage() {
           )
         ) : (
           <>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            <ExpandableCardGrid gridClassName="grid grid-cols-2 sm:grid-cols-4 gap-3">
               {profile.records.map((r) => (
                 <RecordCard
                   key={r.exerciseId}
@@ -445,7 +446,7 @@ export default function ProfilePage() {
                   onClick={isMe ? () => navigate(`/exercise/${r.exerciseId}`) : undefined}
                 />
               ))}
-            </div>
+            </ExpandableCardGrid>
             {isMe && (
               <p className="text-[11px] text-gray-500 text-center mt-3 px-6">
                 {profile.recordsSource === "tracked"
