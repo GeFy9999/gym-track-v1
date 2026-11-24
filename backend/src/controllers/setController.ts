@@ -1,4 +1,6 @@
 import express from "express";
+import { scheduleRivalCheck } from "../services/rivalService.js";
+import { prisma } from "../prisma.js";
 import {
   createSet,
   editSet,
@@ -48,6 +50,19 @@ setsRouter.get(
   },
 );
 
+// A set written may be a new best: rivals get told (once it settles).
+async function checkRivals(userId: string, sessionExerciseId: string) {
+  try {
+    const se = await prisma.sessionExercise.findUnique({
+      where: { id: sessionExerciseId },
+      select: { exerciseId: true },
+    });
+    if (se) scheduleRivalCheck(userId, se.exerciseId);
+  } catch (err) {
+    console.error("[rivals] schedule failed", err);
+  }
+}
+
 // POST /api/sets - créer un set
 setsRouter.post("", authMiddleware, async (req: AuthRequest, res) => {
   try {
@@ -78,6 +93,7 @@ setsRouter.post("", authMiddleware, async (req: AuthRequest, res) => {
         durationSeconds: optionalDuration(body.durationSeconds),
       }),
     });
+    void checkRivals(req.userId!, sessionExerciseId);
     return res.status(201).json(set);
   } catch (error) {
     return sendServerError(res, error);
@@ -104,6 +120,7 @@ setsRouter.patch("/:id", authMiddleware, async (req: AuthRequest, res) => {
         durationSeconds: optionalDuration(body.durationSeconds),
       }),
     );
+    void checkRivals(req.userId!, set.sessionExerciseId);
     return res.status(200).json(set);
   } catch (error) {
     return sendServerError(res, error);

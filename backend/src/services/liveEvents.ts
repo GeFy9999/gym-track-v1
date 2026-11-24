@@ -11,7 +11,10 @@ export type LiveEventType =
   // picture or charts…): data { userId }.
   | "profile"
   // Friends or friend requests changed for this user.
-  | "friends";
+  | "friends"
+  // A rivalry changed or a rival progressed: data { rivalryId, kind,
+  // title?, body? } (title/body: what the push notification said).
+  | "rival";
 
 const connections = new Map<string, Set<Response>>();
 

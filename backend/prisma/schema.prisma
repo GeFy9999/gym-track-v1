@@ -36,6 +36,9 @@ model User {
   friendshipsB            Friendship[]          @relation("friendB")
   sentFriendRequests      FriendRequest[]       @relation("requestFrom")
   receivedFriendRequests  FriendRequest[]       @relation("requestTo")
+  rivalriesStarted        Rivalry[]             @relation("rivalChallenger")
+  rivalriesReceived       Rivalry[]             @relation("rivalOpponent")
+  pushTokens              PushToken[]
   recoveryEmail           String?
   weightUnit              String                @default("lb")
   restTimerSeconds        Int                   @default(120)
@@ -341,4 +344,51 @@ model FriendRequest {
 
   @@unique([fromId, toId])
   @@index([toId])
+}
+
+// Two friends challenging each other on the exercises they both do.
+// pending (waiting for the opponent) → active → ended. Declined ones are
+// deleted. At most one pending or active rivalry per pair.
+model Rivalry {
+  id           String    @id @default(uuid())
+  challengerId String
+  opponentId   String
+  status       String    @default("pending")
+  // No end date: an open-ended rivalry, until one of them ends it.
+  endsAt       DateTime?
+  startedAt    DateTime?
+  endedAt      DateTime?
+  createdAt    DateTime  @default(now())
+
+  challenger User        @relation("rivalChallenger", fields: [challengerId], references: [id], onDelete: Cascade)
+  opponent   User        @relation("rivalOpponent", fields: [opponentId], references: [id], onDelete: Cascade)
+  bests      RivalBest[]
+
+  @@index([challengerId, status])
+  @@index([opponentId, status])
+}
+
+// The best weight (in kg) each rival was last announced at on each
+// exercise, so a notification goes out only for real progress — and once.
+model RivalBest {
+  rivalryId  String
+  userId     String
+  exerciseId String
+  bestKg     Float
+
+  rivalry Rivalry @relation(fields: [rivalryId], references: [id], onDelete: Cascade)
+
+  @@id([rivalryId, userId, exerciseId])
+}
+
+// A phone's Firebase Cloud Messaging token, for push notifications.
+model PushToken {
+  token     String   @id
+  userId    String
+  platform  String
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }

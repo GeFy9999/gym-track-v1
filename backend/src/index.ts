@@ -3,6 +3,7 @@ dotenv.config();
 
 import { app } from "./app.js";
 import { startLoyaltyReminderSchedule } from "./services/loyaltyReminders.js";
+import { startRivalrySchedule } from "./services/rivalService.js";
 
 // Refuse to start without the secrets that protect accounts and payments,
 // rather than running half-configured (e.g. signing tokens with no key).
@@ -18,4 +19,5 @@ app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
   // Started here, not in app.ts, so tests importing the app never run it.
   startLoyaltyReminderSchedule();
+  startRivalrySchedule();
 });
