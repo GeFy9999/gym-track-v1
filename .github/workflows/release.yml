@@ -1,0 +1,213 @@
+name: Release
+
+# Pushing a version tag (v1.0.7) ships everything: the web app (backend +
+# frontend) to Docktrine, then the Android app to Play. Publishing never
+# happens as a side effect of an ordinary push to a branch.
+#
+# Manual runs are for re-shipping a tag: pick the tag under "Use workflow
+# from", choose the Play track, and optionally skip the web deploy.
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+  workflow_dispatch:
+    inputs:
+      track:
+        description: "Play Store track to upload to"
+        required: true
+        default: "internal"
+        type: choice
+        options:
+          - internal
+          - alpha
+          - beta
+          - production
+      deploy_web:
+        description: "Also deploy the web app (backend + frontend) to Docktrine"
+        required: true
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+# One release at a time; never cancel one halfway through a deploy.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  version:
+    runs-on: ubuntu-24.04
+    outputs:
+      name: ${{ steps.v.outputs.name }}
+      code: ${{ steps.v.outputs.code }}
+    steps:
+      # Versions come from the tag, so nothing has to be committed back:
+      # v1.2.3 -> versionName 1.2.3, versionCode 10203 (1*10000 + 2*100 + 3).
+      # Minor and patch must stay below 100 for the codes to keep increasing.
+      - id: v
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if [ "$REF_TYPE" != tag ] || ! [[ "$REF_NAME" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+            echo "::error::Run this from a version tag like v1.0.7 (got $REF_TYPE '$REF_NAME')"
+            exit 1
+          fi
+          major=${BASH_REMATCH[1]} minor=${BASH_REMATCH[2]} patch=${BASH_REMATCH[3]}
+          if [ "$minor" -ge 100 ] || [ "$patch" -ge 100 ]; then
+            echo "::error::Minor and patch must be below 100 to map onto a versionCode"
+            exit 1
+          fi
+          code=$((10#$major * 10000 + 10#$minor * 100 + 10#$patch))
+          echo "name=$major.$minor.$patch" >> "$GITHUB_OUTPUT"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "Release $major.$minor.$patch, versionCode $code"
+
+  deploy-web:
+    needs: version
+    if: github.event_name == 'push' || inputs.deploy_web
+    # amd64 like the prd1-tor node, so images build natively, no emulation
+    runs-on: ubuntu-24.04
+    env:
+      DOCKTRINE_API_URL: ${{ secrets.DOCKTRINE_API_URL }}
+      DOCKTRINE_API_KEY: ${{ secrets.DOCKTRINE_API_KEY }}
+    steps:
+      - uses: actions/checkout@v5
+
+      # The server hands out its own CLI build, so the two always match; the
+      # script checks it against the server's checksums.
+      - name: Install docktrine CLI
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          curl -fsSL "$DOCKTRINE_API_URL/cli.sh" | DOCKTRINE_INSTALL_DIR="$HOME/.local/bin" sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Show versions
+        run: docktrine version
+
+      # Builds backend and frontend, pushes them to Docktrine's registry
+      # (tagged with the commit) and waits for the deploy. If it fails, the
+      # previous version keeps running and this job fails.
+      - name: Deploy to prod
+        run: docktrine deploy prod
+
+      - name: Recent logs on failure
+        if: failure()
+        run: docktrine logs prod --tail 100 || true
+
+  deploy-android:
+    # After the web deploy, so the backend a new app build talks to is
+    # already live. Still runs when the web deploy was skipped on purpose.
+    needs: [version, deploy-web]
+    if: ${{ !cancelled() && needs.version.result == 'success' && (needs.deploy-web.result == 'success' || needs.deploy-web.result == 'skipped') }}
+    # Pinned rather than ubuntu-latest: the build relies on the Android SDK
+    # preinstalled on this image, and ubuntu-latest moves to Ubuntu 26 from
+    # Oct 19, 2026 — upgrade deliberately, not as a surprise.
+    runs-on: ubuntu-24.04
+    env:
+      # Push notifications (Firebase): on only once the GOOGLE_SERVICES_JSON
+      # secret exists — without it the app is built exactly as before.
+      PUSH_ENABLED: ${{ secrets.GOOGLE_SERVICES_JSON != '' }}
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Build web assets
+        working-directory: frontend
+        env:
+          VITE_PUSH_ENABLED: ${{ env.PUSH_ENABLED }}
+        run: npm run build
+
+      - name: Sync Capacitor Android project
+        working-directory: frontend
+        run: npx cap sync android
+
+      # The Firebase project's Android config (push notifications). The
+      # Android build applies the google-services plugin only when it's here.
+      - name: Restore Firebase config
+        if: env.PUSH_ENABLED == 'true'
+        working-directory: frontend/android/app
+        run: echo '${{ secrets.GOOGLE_SERVICES_JSON }}' > google-services.json
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      # android-actions/setup-android prompts interactively per license with
+      # no way to auto-answer in CI, so it just hangs. The SDK is already
+      # preinstalled on this runner — just accept its licenses directly.
+      - name: Accept Android SDK licenses
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.2"
+          bundler-cache: true
+          working-directory: frontend/android
+
+      - name: Make gradlew executable
+        working-directory: frontend/android
+        run: chmod +x gradlew
+
+      - name: Restore release keystore
+        working-directory: frontend/android
+        run: |
+          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > gymstrack-release.jks
+          cat > keystore.properties <<EOF
+          storeFile=../gymstrack-release.jks
+          storePassword=${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          keyAlias=${{ secrets.ANDROID_KEY_ALIAS }}
+          keyPassword=${{ secrets.ANDROID_KEY_PASSWORD }}
+          EOF
+
+      - name: Restore Play Store service account key
+        working-directory: frontend/android
+        run: echo '${{ secrets.PLAY_STORE_JSON_KEY }}' > play-store-key.json
+
+      - name: Diagnose active JDK
+        working-directory: frontend/android
+        run: |
+          echo "JAVA_HOME=$JAVA_HOME"
+          java -version
+          ./gradlew -version
+
+      # Only in this runner's checkout; nothing is committed back.
+      - name: Set version from tag
+        working-directory: frontend/android
+        env:
+          VERSION_NAME: ${{ needs.version.outputs.name }}
+          VERSION_CODE: ${{ needs.version.outputs.code }}
+        run: |
+          CURRENT=$(grep -oP 'versionCode \K[0-9]+' app/build.gradle)
+          if [ "$VERSION_CODE" -le "$CURRENT" ]; then
+            echo "::error::versionCode $VERSION_CODE from the tag isn't above $CURRENT in app/build.gradle"
+            exit 1
+          fi
+          sed -i -E "s/versionCode [0-9]+/versionCode $VERSION_CODE/; s/versionName \"[^\"]*\"/versionName \"$VERSION_NAME\"/" app/build.gradle
+          grep -nE 'versionCode|versionName' app/build.gradle
+
+      - name: Build and upload to Play Store
+        working-directory: frontend/android
+        env:
+          PLAY_STORE_JSON_KEY_PATH: play-store-key.json
+          # Tag pushes go to internal testing; promote from the Play Console
+          # or re-run manually with another track.
+          TRACK: ${{ inputs.track || 'internal' }}
+        run: bundle exec fastlane deploy track:"$TRACK"
+
+      - name: Remove restored secrets from the workspace
+        if: always()
+        working-directory: frontend/android
+        run: rm -f gymstrack-release.jks keystore.properties play-store-key.json app/google-services.json
