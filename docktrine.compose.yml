@@ -1,0 +1,33 @@
+services:
+  backend:
+    build: ./backend
+    container_name: gym-track-backend
+    restart: always
+    ports:
+      - "8956:3000"
+    environment:
+      - CORS_ORIGIN=https://gymstrack.com,https://localhost,capacitor://localhost
+      - DATABASE_URL=file:/app/data/dev.db
+      - FRONTEND_URL=https://gymstrack.com
+      - GOOGLE_CLIENT_ID=535959553524-5nicf9d43pi0ssp9da782qb38em3anhn.apps.googleusercontent.com
+      - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET}
+      - JWT_SECRET=${JWT_SECRET}
+      - RESEND_API_KEY=${RESEND_API_KEY}
+      - STRIPE_SECRET_KEY=${STRIPE_SECRET_KEY}
+      - STRIPE_WEBHOOK_SECRET=${STRIPE_WEBHOOK_SECRET}
+      - STRIPE_PRICE_MONTHLY=price_1UIdwdQp4s2w4be4WWPnPZub
+      - STRIPE_PRICE_ANNUAL=price_1UIdwcQp4s2w4be4p3MLChk3
+      - STRIPE_PRICE_LIFETIME=price_1UIgvqQp4s2w4be4LwqMC7xV
+      - REVENUECAT_WEBHOOK_SECRET=${REVENUECAT_WEBHOOK_SECRET}
+    volumes:
+      - gymtrack-db:/app/data
+  frontend:
+    build: ./frontend
+    container_name: gym-track-frontend
+    restart: always
+    ports:
+      - "8955:80"
+volumes:
+  gymtrack-db:
+    name: gymtrack-db
+    external: true
