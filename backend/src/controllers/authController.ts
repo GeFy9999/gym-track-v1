@@ -7,6 +7,7 @@ import {
   deleteAccount,
   updateRecoveryEmail,
   updateWeightUnit,
+  updateDistanceUnit,
   updateRestTimer,
   updateRestTimerEnabled,
   updateBarbellModeEnabled,
@@ -187,6 +188,24 @@ authRouter.patch(
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       return res.status(400).json({ error: message });
+    }
+  },
+);
+
+// PATCH /api/auth/distance-unit - km or miles, for cardio distances
+authRouter.patch(
+  "/distance-unit",
+  authMiddleware,
+  async (req: AuthRequest, res) => {
+    try {
+      const { distanceUnit } = req.body ?? {};
+      if (!["km", "mi"].includes(distanceUnit)) {
+        return res.status(400).json({ error: "Unité invalide (km ou mi)" });
+      }
+      await updateDistanceUnit(req.userId!, distanceUnit);
+      return res.status(200).json({ message: "Unité mise à jour" });
+    } catch (error) {
+      return sendServerError(res, error);
     }
   },
 );

@@ -21,6 +21,7 @@ import {
   getRestTimerSeconds,
   getRestTimerEnabled,
   getBarbellModeEnabled,
+  getDistanceUnit,
 } from "../utils/units";
 import { API_URL } from "../lib/api";
 import { getDateLocale } from "../i18n";
@@ -37,6 +38,13 @@ import { getDefaultBarWeight } from "../utils/plates";
 import { inferLoadingType, isLoadingType, type LoadingType } from "../utils/loadingType";
 import { useExerciseLoadingTypes } from "../hooks/useExerciseLoadingTypes";
 import { getTrackingType, type TrackingType } from "../utils/trackingType";
+import { useExerciseCardioMetrics } from "../hooks/useExerciseCardioMetrics";
+import {
+  CARDIO_GROUP,
+  defaultCardioMetrics,
+  type CardioMetric,
+  type ClimbField,
+} from "../utils/cardioMetrics";
 import type { WarmupSetPlan } from "../utils/warmup";
 import PRCelebration from "../components/session/PRCelebration";
 import Toast from "../components/Toast";
@@ -155,6 +163,8 @@ export default function SessionPage() {
   const loadingTypesEnabled = getBarbellModeEnabled() && isPro;
   const { loadingTypeOverrides, fetchLoadingTypes, saveLoadingType } =
     useExerciseLoadingTypes();
+  const { cardioMetricOverrides, fetchCardioMetrics, saveCardioMetrics } =
+    useExerciseCardioMetrics();
 
   const { isTracked, fetchTracked, toggleTracked } = useTrackedExercises();
   const {
@@ -378,6 +388,17 @@ export default function SessionPage() {
     return tracking;
   };
 
+  // Cardio exercises logged in reps or time (boxing, running, rowing…) let
+  // the user pick what their sets log instead: a count, a distance, a
+  // time, the pace. null for any other exercise.
+  const getCardioMetrics = (se: SessionExercise): CardioMetric[] | null => {
+    const groupName = se.exercise.muscleGroup?.name ?? session?.muscleGroup;
+    if (groupName !== CARDIO_GROUP) return null;
+    const override = cardioMetricOverrides[se.exercise.id];
+    if (override) return override;
+    return defaultCardioMetrics(se.exercise.name, getTrackingType(se.exercise));
+  };
+
   const getBarWeight = (sessionExerciseId: string) =>
     barWeights[sessionExerciseId] ?? getDefaultBarWeight(getWeightUnit());
 
@@ -459,6 +480,7 @@ export default function SessionPage() {
     fetchPersonalRecords();
     fetchExerciseNotes();
     fetchLoadingTypes();
+    fetchCardioMetrics();
   }, [sessionId]);
 
   // Once every queued offline write has synced, refetch so temporary
@@ -577,6 +599,7 @@ export default function SessionPage() {
                     loadingType: exercise.loadingType,
                     trackingType: exercise.trackingType,
                     isCustom: exercise.isCustom,
+                    muscleGroup: exercise.muscleGroup,
                   },
                   sets: [],
                   supersetId: null,
@@ -605,6 +628,9 @@ export default function SessionPage() {
       ...(lastSet?.durationSeconds
         ? { durationSeconds: lastSet.durationSeconds }
         : {}),
+      ...(lastSet?.distance ? { distance: lastSet.distance } : {}),
+      ...(lastSet?.floors ? { floors: lastSet.floors } : {}),
+      ...(lastSet?.steps ? { steps: lastSet.steps } : {}),
     };
 
     const tempId = `temp-${crypto.randomUUID()}`;
@@ -799,6 +825,9 @@ export default function SessionPage() {
       reps?: number;
       type?: string;
       durationSeconds?: number;
+      distance?: number;
+      floors?: number;
+      steps?: number;
     },
   ) => {
     // Optimistic update first for instant UI feedback
@@ -849,6 +878,36 @@ export default function SessionPage() {
           ...s,
           sets: s.sets.map((st) =>
             st.id === setId ? { ...st, durationSeconds } : st,
+          ),
+        })),
+      };
+    });
+  };
+
+  const setLocalClimb = (setId: string, field: ClimbField, value: number) => {
+    setSession((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        sessionExercises: prev.sessionExercises.map((s) => ({
+          ...s,
+          sets: s.sets.map((st) =>
+            st.id === setId ? { ...st, [field]: value } : st,
+          ),
+        })),
+      };
+    });
+  };
+
+  const setLocalDistance = (setId: string, distance: number) => {
+    setSession((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        sessionExercises: prev.sessionExercises.map((s) => ({
+          ...s,
+          sets: s.sets.map((st) =>
+            st.id === setId ? { ...st, distance } : st,
           ),
         })),
       };
@@ -1154,12 +1213,19 @@ export default function SessionPage() {
 
         {!isEditMode &&
           session.sessionExercises.map((se, seIndex) => {
-            const trackingType = getEffectiveTrackingType(se);
+            const cardioMetrics = getCardioMetrics(se);
+            // A cardio exercise's own picker replaces the loading type.
+            const trackingType: TrackingType = cardioMetrics
+              ? cardioMetrics.includes("TIME")
+                ? "TIME"
+                : "REPS"
+              : getEffectiveTrackingType(se);
             // No loading type for a timed exercise. A bodyweight one left
             // on its default shows "Bodyweight" on its chip — picking a
             // loading type there brings the weight input back (added
             // weight, assistance…).
-            const loadingType: LoadingType | null = !loadingTypesEnabled
+            const loadingType: LoadingType | null =
+              !loadingTypesEnabled || cardioMetrics
               ? null
               : trackingType === "TIME"
                 ? null
@@ -1190,6 +1256,22 @@ export default function SessionPage() {
                 totalExercises={session.sessionExercises.length}
                 loadingType={loadingType}
                 trackingType={trackingType}
+                cardioMetrics={cardioMetrics}
+                isCardioMetricsOverridden={
+                  se.exercise.id in cardioMetricOverrides
+                }
+                distanceUnit={getDistanceUnit()}
+                onSaveCardioMetrics={(metrics) =>
+                  saveCardioMetrics(se.exercise.id, metrics)
+                }
+                onLocalDistanceChange={setLocalDistance}
+                onLocalClimbChange={setLocalClimb}
+                onCommitClimb={(setId, field, value) =>
+                  updateSet(setId, { [field]: value })
+                }
+                onCommitDistance={(setId, distance) =>
+                  updateSet(setId, { distance })
+                }
                 barWeight={barWeight}
                 unit={unit}
                 readOnly={readOnly}

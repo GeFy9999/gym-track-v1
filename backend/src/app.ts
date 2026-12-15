@@ -16,6 +16,7 @@ import { trackedExerciseRouter } from "./controllers/trackedExerciseController.j
 import { progressPhotoRouter } from "./controllers/progressPhotoController.js";
 import { exerciseNoteRouter } from "./controllers/exerciseNoteController.js";
 import { exerciseLoadingTypeRouter } from "./controllers/exerciseLoadingTypeController.js";
+import { exerciseCardioMetricsRouter } from "./controllers/exerciseCardioMetricsController.js";
 import { exercisePresetRouter } from "./controllers/exercisePresetController.js";
 import { presetHubRouter } from "./controllers/presetHubController.js";
 import { profileRouter } from "./controllers/profileController.js";
@@ -98,6 +99,7 @@ app.use("/api/tracked-exercises", trackedExerciseRouter);
 app.use("/api/progress-photos", progressPhotoRouter);
 app.use("/api/exercise-notes", exerciseNoteRouter);
 app.use("/api/exercise-loading-types", exerciseLoadingTypeRouter);
+app.use("/api/exercise-cardio-metrics", exerciseCardioMetricsRouter);
 app.use("/api/exercise-presets", exercisePresetRouter);
 app.use("/api/preset-hub", presetHubRouter);
 app.use("/api/profile", profileRouter);

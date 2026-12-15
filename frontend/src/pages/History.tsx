@@ -17,12 +17,13 @@ import { API_URL } from "../lib/api";
 import { getPageCache, setPageCache } from "../lib/pageCache";
 import { getDateLocale } from "../i18n";
 import { getMuscleGroupLabel } from "../utils/muscleGroupLabel";
-import { formatDuration, formatWorkoutDuration } from "../utils/units";
+import { formatDuration, formatWorkoutDuration, getDistanceUnit } from "../utils/units";
 import { hasSetData } from "../utils/trackingType";
 import TourOverlay from "../components/TourOverlay";
 import Toast from "../components/Toast";
 import { useToast } from "../hooks/useToast";
 import { useIsPro } from "../hooks/useIsPro";
+import { formatDistance } from "../utils/cardioMetrics";
 
 const FREE_HISTORY_DAYS = 90;
 
@@ -41,6 +42,9 @@ type SessionData = {
       weight: number;
       reps: number;
       durationSeconds?: number | null;
+      distance?: number | null;
+      floors?: number | null;
+      steps?: number | null;
       unit: string;
       completed: boolean;
       type: string;
@@ -369,6 +373,9 @@ export default function HistoryPage() {
           t("history.csv.unit"),
           t("history.csv.reps"),
           t("history.csv.duration"),
+          t("history.csv.distance"),
+          t("history.csv.floors"),
+          t("history.csv.steps"),
           t("history.csv.validated"),
         ]
           .map(escapeCsvField)
@@ -394,6 +401,11 @@ export default function HistoryPage() {
                 set.unit,
                 set.reps,
                 set.durationSeconds ? formatDuration(set.durationSeconds) : "",
+                set.distance
+                  ? `${formatDistance(set.distance, getDistanceUnit())} ${getDistanceUnit()}`
+                  : "",
+                set.floors || "",
+                set.steps || "",
                 set.completed ? t("history.csv.yes") : t("history.csv.no"),
               ]
                 .map(escapeCsvField)

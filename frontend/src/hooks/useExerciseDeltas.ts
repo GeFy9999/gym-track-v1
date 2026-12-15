@@ -1,13 +1,18 @@
 import { useState, useEffect } from "react";
 import { API_URL } from "../lib/api";
 import i18n from "../i18n";
-import { formatDuration } from "../utils/units";
-import { hasSetData } from "../utils/trackingType";
+import { formatDuration, getDistanceUnit } from "../utils/units";
+import { formatClimb, hasSetData } from "../utils/trackingType";
+import { formatDistance } from "../utils/cardioMetrics";
 
 type SetData = {
   weight: number;
   reps: number;
   durationSeconds?: number | null;
+  distance?: number | null;
+  floors?: number | null;
+  steps?: number | null;
+  unit?: string;
   type?: string;
 };
 
@@ -136,8 +141,45 @@ export function formatLastTime(lastTime: LastTime): string {
     return min === max ? `${min}` : `${min}–${max}`;
   };
 
-  // Timed exercise (treadmill, bike…): "2 séries de 12:00".
   const durations = sets.map((s) => s.durationSeconds ?? 0);
+
+  // Cardio with a distance: "1 série de 5 km en 25:00", "2 séries de 3–4 km".
+  const distances = sets.map((s) => s.distance ?? 0);
+  if (distances.some((d) => d > 0)) {
+    const min = Math.min(...distances);
+    const max = Math.max(...distances);
+    const distanceUnit = getDistanceUnit();
+    const minDuration = Math.min(...durations);
+    const maxDuration = Math.max(...durations);
+    return i18n.t("session.lastTimeDistance", {
+      count: sets.length,
+      distance:
+        min === max
+          ? formatDistance(max, distanceUnit)
+          : `${formatDistance(min, distanceUnit)}–${formatDistance(max, distanceUnit)}`,
+      unit: distanceUnit,
+      context: maxDuration > 0 ? "time" : undefined,
+      duration:
+        minDuration === maxDuration
+          ? formatDuration(maxDuration)
+          : `${formatDuration(minDuration)}–${formatDuration(maxDuration)}`,
+    });
+  }
+
+  // Stair machine: "1 série : 40 étages · 600 marches en 12:00" (the last
+  // set's numbers — floors and steps vary too much for a range).
+  const lastClimb = formatClimb(sets[sets.length - 1]);
+  if (lastClimb) {
+    const lastDuration = sets[sets.length - 1].durationSeconds ?? 0;
+    return i18n.t("session.lastTimeClimb", {
+      count: sets.length,
+      climb: lastClimb,
+      context: lastDuration > 0 ? "time" : undefined,
+      duration: formatDuration(lastDuration),
+    });
+  }
+
+  // Timed exercise (treadmill, bike…): "2 séries de 12:00".
   if (durations.some((d) => d > 0)) {
     const min = Math.min(...durations);
     const max = Math.max(...durations);

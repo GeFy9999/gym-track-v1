@@ -25,6 +25,7 @@ model User {
   progressPhotos          ProgressPhoto[]
   exerciseNotes           ExerciseNote[]
   exerciseLoadingTypes    ExerciseLoadingType[]
+  exerciseCardioMetrics   ExerciseCardioMetrics[]
   customExercises         Exercise[]
   exercisePresets         ExercisePreset[]
   profileCharts           ProfileChart[]
@@ -41,6 +42,10 @@ model User {
   pushTokens              PushToken[]
   recoveryEmail           String?
   weightUnit              String                @default("lb")
+  // "km" or "mi" for cardio distances, chosen in the first-launch
+  // questionnaire. Null (accounts from before): follows the weight unit,
+  // kg → km, lb → mi.
+  distanceUnit            String?
   restTimerSeconds        Int                   @default(120)
   restTimerEnabled        Boolean               @default(false)
   barbellModeEnabled      Boolean               @default(false)
@@ -154,6 +159,7 @@ model Exercise {
   trackedBy            TrackedExercise[]
   notes                ExerciseNote[]
   loadingTypeOverrides ExerciseLoadingType[]
+  cardioMetrics        ExerciseCardioMetrics[]
   presetItems          ExercisePresetItem[]
   profileCharts        ProfileChart[]
 
@@ -183,6 +189,12 @@ model Set {
   // Timed exercises (Exercise.trackingType = "TIME"): how long, instead of
   // weight/reps.
   durationSeconds   Int?
+  // Cardio sets (see ExerciseCardioMetrics): distance covered, always in
+  // km — the app converts for accounts in miles (User.distanceUnit).
+  distance          Float?
+  // Stair machines (cardio metrics FLOORS / STEPS): floors and steps climbed.
+  floors            Int?
+  steps             Int?
 
   sessionExercise SessionExercise @relation(fields: [sessionExerciseId], references: [id])
 }
@@ -252,6 +264,23 @@ model ExerciseLoadingType {
 
   user     User     @relation(fields: [userId], references: [id])
   exercise Exercise @relation(fields: [exerciseId], references: [id])
+
+  @@unique([userId, exerciseId])
+}
+
+// What a user logs for a cardio exercise, chosen by them in place of the
+// default (body weight + count, or a duration): any of COUNT (reps,
+// punches…), DISTANCE, TIME, PACE (worked out from distance and time),
+// FLOORS and STEPS (stair machines), comma-separated.
+model ExerciseCardioMetrics {
+  id         String   @id @default(uuid())
+  userId     String
+  exerciseId String
+  metrics    String
+  updatedAt  DateTime @updatedAt
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  exercise Exercise @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
 
   @@unique([userId, exerciseId])
 }

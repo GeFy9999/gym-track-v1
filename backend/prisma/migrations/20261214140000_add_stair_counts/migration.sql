@@ -1,0 +1,3 @@
+-- AlterTable
+ALTER TABLE "Set" ADD COLUMN "floors" INTEGER;
+ALTER TABLE "Set" ADD COLUMN "steps" INTEGER;

@@ -31,6 +31,21 @@ const optionalDuration = (v: unknown) => {
   return n === undefined ? undefined : Math.min(86_400, Math.max(0, Math.round(n)));
 };
 
+// Floors or steps climbed on a stair machine: whole, up to 100 000.
+const optionalClimb = (v: unknown) => {
+  const n = optionalNumber(v);
+  return n === undefined ? undefined : Math.min(100_000, Math.max(0, Math.round(n)));
+};
+
+// A cardio set's distance in km: to the metre, up to 1000 km. Metres
+// rather than 10 m steps, so a distance typed in miles reads back the same.
+const optionalDistance = (v: unknown) => {
+  const n = optionalNumber(v);
+  return n === undefined
+    ? undefined
+    : Math.min(1000, Math.max(0, Math.round(n * 1000) / 1000));
+};
+
 // GET /api/sets/:sessionExerciseId - tous les sets d'un exercice de session
 setsRouter.get(
   "/:sessionExerciseId",
@@ -91,6 +106,9 @@ setsRouter.post("", authMiddleware, async (req: AuthRequest, res) => {
         unit: optionalString(body.unit, 10),
         type: optionalString(body.type, 20),
         durationSeconds: optionalDuration(body.durationSeconds),
+        distance: optionalDistance(body.distance),
+        floors: optionalClimb(body.floors),
+        steps: optionalClimb(body.steps),
       }),
     });
     void checkRivals(req.userId!, sessionExerciseId);
@@ -118,6 +136,9 @@ setsRouter.patch("/:id", authMiddleware, async (req: AuthRequest, res) => {
         completed: optionalBoolean(body.completed),
         type: optionalString(body.type, 20),
         durationSeconds: optionalDuration(body.durationSeconds),
+        distance: optionalDistance(body.distance),
+        floors: optionalClimb(body.floors),
+        steps: optionalClimb(body.steps),
       }),
     );
     void checkRivals(req.userId!, set.sessionExerciseId);

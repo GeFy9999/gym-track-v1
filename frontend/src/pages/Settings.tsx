@@ -5,6 +5,7 @@ import {
   formatMoney,
   useStorePrices,
 } from "../lib/storePrices";
+import RunningIcon from "../components/onboarding/RunningIcon";
 import { useTranslation } from "react-i18next";
 import {
   Mail,
@@ -92,6 +93,7 @@ export default function SettingsPage() {
     recoveryEmail,
     setRecoveryEmail,
     weightUnit,
+    distanceUnit,
     language,
     restTimerSeconds,
     restTimerEnabled,
@@ -113,6 +115,7 @@ export default function SettingsPage() {
     handleDeleteAccount,
     handleRecoveryEmail,
     handleWeightUnit,
+    handleDistanceUnit,
     handleLanguage,
     handleRestTimer,
     handleRestTimerEnabled,
@@ -541,6 +544,40 @@ export default function SettingsPage() {
               }`}
             >
               Lb
+            </button>
+          </div>
+        </div>
+
+        <div className="w-full flex items-center gap-3 px-4 py-4 border-b border-black/5">
+          <div className="icon-tile w-9 h-9 rounded-xl bg-white/60 flex items-center justify-center flex-shrink-0">
+            <RunningIcon size={16} className="text-[#c9552c]" />
+          </div>
+          <p className="flex-1 text-left text-sm font-bold text-gray-900 uppercase">
+            {t("profile.distanceUnit")}
+          </p>
+          <div className="relative flex w-28 bg-gray-300 rounded-full p-1 flex-shrink-0">
+            <div
+              className="absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] rounded-full bg-[#191714] transition-transform duration-200 ease-out"
+              style={{
+                transform:
+                  distanceUnit === "mi" ? "translateX(100%)" : "translateX(0)",
+              }}
+            />
+            <button
+              onClick={() => handleDistanceUnit("km")}
+              className={`relative z-10 flex-1 py-1.5 rounded-full text-xs font-bold uppercase transition-colors ${
+                distanceUnit === "km" ? "text-white" : "text-gray-500"
+              }`}
+            >
+              Km
+            </button>
+            <button
+              onClick={() => handleDistanceUnit("mi")}
+              className={`relative z-10 flex-1 py-1.5 rounded-full text-xs font-bold uppercase transition-colors ${
+                distanceUnit === "mi" ? "text-white" : "text-gray-500"
+              }`}
+            >
+              Mi
             </button>
           </div>
         </div>

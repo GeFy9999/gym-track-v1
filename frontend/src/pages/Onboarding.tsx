@@ -6,6 +6,7 @@ import { LocalNotifications } from "@capacitor/local-notifications";
 import { ArrowLeft, Bell, FileSpreadsheet, Check, BarChart3 } from "lucide-react";
 import WheelPicker from "../components/onboarding/WheelPicker";
 import ReferralIcon from "../components/onboarding/ReferralIcon";
+import RunningIcon from "../components/onboarding/RunningIcon";
 import { analyticsAvailable, getConsent, setConsent } from "../lib/analytics";
 import {
   finishQuiz,
@@ -18,6 +19,7 @@ type StepId =
   | "importInfo"
   | "unit"
   | "weight"
+  | "distanceUnit"
   | "restTimer"
   | "restDuration"
   | "notifications"
@@ -64,6 +66,7 @@ type Progress = {
   whole: number;
   decimal: number;
   weightSkipped: boolean;
+  distanceUnit: "km" | "mi" | null;
   restTimerEnabled: boolean | null;
   restTimerSeconds: number;
   referralSource: ReferralSource | null;
@@ -76,6 +79,7 @@ const INITIAL_PROGRESS: Progress = {
   whole: WEIGHT_RANGE.kg.default,
   decimal: 0,
   weightSkipped: false,
+  distanceUnit: null,
   restTimerEnabled: null,
   restTimerSeconds: 120,
   referralSource: null,
@@ -109,6 +113,7 @@ export default function OnboardingPage() {
   const [whole, setWhole] = useState(saved.whole);
   const [decimal, setDecimal] = useState(saved.decimal);
   const [weightSkipped, setWeightSkipped] = useState(saved.weightSkipped);
+  const [distanceUnit, setDistanceUnit] = useState(saved.distanceUnit);
   const [restTimerEnabled, setRestTimerEnabled] = useState(saved.restTimerEnabled);
   const [restTimerSeconds, setRestTimerSeconds] = useState(saved.restTimerSeconds);
   const [referralSource, setReferralSource] = useState(saved.referralSource);
@@ -128,6 +133,7 @@ export default function OnboardingPage() {
       whole,
       decimal,
       weightSkipped,
+      distanceUnit,
       restTimerEnabled,
       restTimerSeconds,
       referralSource,
@@ -144,6 +150,7 @@ export default function OnboardingPage() {
     whole,
     decimal,
     weightSkipped,
+    distanceUnit,
     restTimerEnabled,
     restTimerSeconds,
     referralSource,
@@ -153,7 +160,7 @@ export default function OnboardingPage() {
   const steps = useMemo<StepId[]>(() => {
     const list: StepId[] = ["otherApp"];
     if (usedOtherApp) list.push("importInfo");
-    list.push("unit", "weight", "restTimer");
+    list.push("unit", "weight", "distanceUnit", "restTimer");
     if (restTimerEnabled) {
       list.push("restDuration");
       if (notificationsAskable) list.push("notifications");
@@ -184,6 +191,8 @@ export default function OnboardingPage() {
       usedOtherApp: !!usedOtherApp,
       weightUnit: unit,
       bodyWeight: weightSkipped ? null : whole + decimal / 10,
+      // Not answered (skipped back past it): same system as the weight.
+      distanceUnit: distanceUnit ?? (unit === "lb" ? "mi" : "km"),
       restTimerEnabled: !!restTimerEnabled,
       restTimerSeconds,
       referralSource: source,
@@ -310,6 +319,31 @@ export default function OnboardingPage() {
       );
       break;
     }
+
+    case "distanceUnit":
+      content = (
+        <Question
+          title={t("onboardingQuiz.distanceUnit.title")}
+          subtitle={t("onboardingQuiz.distanceUnit.subtitle")}
+        >
+          <div className="w-16 h-16 rounded-full bg-[#c9552c]/15 flex items-center justify-center mx-auto mb-3">
+            <RunningIcon size={30} className="text-[#c9552c]" />
+          </div>
+          {(["km", "mi"] as const).map((u) => (
+            <Choice
+              key={u}
+              selected={distanceUnit === u}
+              onClick={() => {
+                setDistanceUnit(u);
+                next();
+              }}
+            >
+              {t(`onboardingQuiz.distanceUnit.${u}`)}
+            </Choice>
+          ))}
+        </Question>
+      );
+      break;
 
     case "restTimer":
       content = (

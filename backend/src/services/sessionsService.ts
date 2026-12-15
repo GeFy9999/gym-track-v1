@@ -212,7 +212,16 @@ const hasSetData = (s: {
   weight: number;
   reps: number;
   durationSeconds: number | null;
-}) => s.weight > 0 || s.reps > 0 || (s.durationSeconds ?? 0) > 0;
+  distance: number | null;
+  floors: number | null;
+  steps: number | null;
+}) =>
+  s.weight > 0 ||
+  s.reps > 0 ||
+  (s.durationSeconds ?? 0) > 0 ||
+  (s.distance ?? 0) > 0 ||
+  (s.floors ?? 0) > 0 ||
+  (s.steps ?? 0) > 0;
 
 // Per-exercise summary (session count + last time done) for the exercise
 // list page — avoids the frontend firing one request per exercise.
@@ -276,6 +285,9 @@ export async function getUserExerciseHistory(userId: string, exerciseId: string)
             weight: s.weight,
             reps: s.reps,
             durationSeconds: s.durationSeconds,
+            distance: s.distance,
+            floors: s.floors,
+            steps: s.steps,
             unit: s.unit,
             type: s.type,
           })),
