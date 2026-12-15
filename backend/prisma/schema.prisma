@@ -25,10 +25,27 @@ model User {
   progressPhotos          ProgressPhoto[]
   exerciseNotes           ExerciseNote[]
   exerciseLoadingTypes    ExerciseLoadingType[]
+  exerciseCardioMetrics   ExerciseCardioMetrics[]
   customExercises         Exercise[]
   exercisePresets         ExercisePreset[]
+  profileCharts           ProfileChart[]
+  // Social: the code others enter (or open as a link) to send a friend
+  // request — made on first use, 8 characters without look-alikes.
+  friendCode              String?               @unique
+  avatar                  UserAvatar?
+  friendshipsA            Friendship[]          @relation("friendA")
+  friendshipsB            Friendship[]          @relation("friendB")
+  sentFriendRequests      FriendRequest[]       @relation("requestFrom")
+  receivedFriendRequests  FriendRequest[]       @relation("requestTo")
+  rivalriesStarted        Rivalry[]             @relation("rivalChallenger")
+  rivalriesReceived       Rivalry[]             @relation("rivalOpponent")
+  pushTokens              PushToken[]
   recoveryEmail           String?
   weightUnit              String                @default("lb")
+  // "km" or "mi" for cardio distances, chosen in the first-launch
+  // questionnaire. Null (accounts from before): follows the weight unit,
+  // kg → km, lb → mi.
+  distanceUnit            String?
   restTimerSeconds        Int                   @default(120)
   restTimerEnabled        Boolean               @default(false)
   barbellModeEnabled      Boolean               @default(false)
@@ -142,7 +159,9 @@ model Exercise {
   trackedBy            TrackedExercise[]
   notes                ExerciseNote[]
   loadingTypeOverrides ExerciseLoadingType[]
+  cardioMetrics        ExerciseCardioMetrics[]
   presetItems          ExercisePresetItem[]
+  profileCharts        ProfileChart[]
 
   @@index([exerciseDbId])
   @@index([userId])
@@ -170,6 +189,12 @@ model Set {
   // Timed exercises (Exercise.trackingType = "TIME"): how long, instead of
   // weight/reps.
   durationSeconds   Int?
+  // Cardio sets (see ExerciseCardioMetrics): distance covered, always in
+  // km — the app converts for accounts in miles (User.distanceUnit).
+  distance          Float?
+  // Stair machines (cardio metrics FLOORS / STEPS): floors and steps climbed.
+  floors            Int?
+  steps             Int?
 
   sessionExercise SessionExercise @relation(fields: [sessionExerciseId], references: [id])
 }
@@ -243,6 +268,23 @@ model ExerciseLoadingType {
   @@unique([userId, exerciseId])
 }
 
+// What a user logs for a cardio exercise, chosen by them in place of the
+// default (body weight + count, or a duration): any of COUNT (reps,
+// punches…), DISTANCE, TIME, PACE (worked out from distance and time),
+// FLOORS and STEPS (stair machines), comma-separated.
+model ExerciseCardioMetrics {
+  id         String   @id @default(uuid())
+  userId     String
+  exerciseId String
+  metrics    String
+  updatedAt  DateTime @updatedAt
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  exercise Exercise @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, exerciseId])
+}
+
 // A named list of exercises the user saved for one muscle group ("Push A",
 // "Chest — machines"…), loaded into a session in one tap. muscleGroup is the
 // group's name, like Session.muscleGroup.
@@ -252,11 +294,16 @@ model ExercisePreset {
   muscleGroup String
   name        String
   createdAt   DateTime             @default(now())
+  // Key of the ready-made preset (services/presetCatalog.ts) this one was
+  // added from in the presets hub, so the hub knows it's already added and
+  // can take it back out. Null for presets the user built themselves.
+  sourceKey   String?
   items       ExercisePresetItem[]
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, muscleGroup])
+  @@index([userId, sourceKey])
 }
 
 model ExercisePresetItem {
@@ -272,4 +319,105 @@ model ExercisePresetItem {
 
   @@index([presetId])
   @@index([exerciseId])
+}
+
+// A progress chart the user chose to show on their profile page (an
+// exercise's heaviest set per session), in the order they added them.
+model ProfileChart {
+  id         String   @id @default(uuid())
+  userId     String
+  exerciseId String
+  createdAt  DateTime @default(now())
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // An exercise going away (a deleted custom exercise) just drops its chart.
+  exercise Exercise @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, exerciseId])
+  @@index([exerciseId])
+}
+
+// Profile picture: a 320x320 WebP, kept apart from User so loading a user
+// never loads the image.
+model UserAvatar {
+  userId    String   @id
+  data      Bytes
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// Two users who are friends: one row per pair, userAId < userBId.
+model Friendship {
+  id        String   @id @default(uuid())
+  userAId   String
+  userBId   String
+  createdAt DateTime @default(now())
+
+  userA User @relation("friendA", fields: [userAId], references: [id], onDelete: Cascade)
+  userB User @relation("friendB", fields: [userBId], references: [id], onDelete: Cascade)
+
+  @@unique([userAId, userBId])
+  @@index([userBId])
+}
+
+// A friend request waiting for the other user's answer.
+model FriendRequest {
+  id        String   @id @default(uuid())
+  fromId    String
+  toId      String
+  createdAt DateTime @default(now())
+
+  from User @relation("requestFrom", fields: [fromId], references: [id], onDelete: Cascade)
+  to   User @relation("requestTo", fields: [toId], references: [id], onDelete: Cascade)
+
+  @@unique([fromId, toId])
+  @@index([toId])
+}
+
+// Two friends challenging each other on the exercises they both do.
+// pending (waiting for the opponent) → active → ended. Declined ones are
+// deleted. At most one pending or active rivalry per pair.
+model Rivalry {
+  id           String    @id @default(uuid())
+  challengerId String
+  opponentId   String
+  status       String    @default("pending")
+  // No end date: an open-ended rivalry, until one of them ends it.
+  endsAt       DateTime?
+  startedAt    DateTime?
+  endedAt      DateTime?
+  createdAt    DateTime  @default(now())
+
+  challenger User        @relation("rivalChallenger", fields: [challengerId], references: [id], onDelete: Cascade)
+  opponent   User        @relation("rivalOpponent", fields: [opponentId], references: [id], onDelete: Cascade)
+  bests      RivalBest[]
+
+  @@index([challengerId, status])
+  @@index([opponentId, status])
+}
+
+// The best weight (in kg) each rival was last announced at on each
+// exercise, so a notification goes out only for real progress — and once.
+model RivalBest {
+  rivalryId  String
+  userId     String
+  exerciseId String
+  bestKg     Float
+
+  rivalry Rivalry @relation(fields: [rivalryId], references: [id], onDelete: Cascade)
+
+  @@id([rivalryId, userId, exerciseId])
+}
+
+// A phone's Firebase Cloud Messaging token, for push notifications.
+model PushToken {
+  token     String   @id
+  userId    String
+  platform  String
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }

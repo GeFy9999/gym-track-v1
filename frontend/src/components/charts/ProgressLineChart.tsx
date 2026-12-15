@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Crown } from "lucide-react";
 import { getDateLocale } from "../../i18n";
+import { useCountUp, useInView } from "../../hooks/useChartReveal";
 
 export type SeriesPoint = { date: string; value: number };
 
@@ -77,6 +78,10 @@ export default function ProgressLineChart({
 }) {
   const { t } = useTranslation();
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
+  // Entrance once scrolled into view: the line draws, dots pop in, and the
+  // numbers roll up from 0 (`reveal` goes 0 → 1, then stays at 1).
+  const [revealRef, inView] = useInView<HTMLDivElement>();
+  const reveal = useCountUp(1, inView);
   const resolvedEmptyTitle = emptyTitle ?? t("common.notEnoughData");
   const hasLocked = (locked?.count ?? 0) > 0;
   // Only older, locked points: the whole chart is the locked stand-in.
@@ -190,11 +195,11 @@ export default function ProgressLineChart({
         </p>
       </div>
 
-      <div className="relative bg-white rounded-2xl p-3">
+      <div ref={revealRef} className="relative bg-white rounded-2xl p-3">
         {!isEmpty && !fullyLocked && (
           <div className="flex items-baseline justify-center gap-2 mb-2">
             <span className="text-2xl font-black text-gray-900">
-              {formatValue(shownPoint.value)}
+              {formatValue(shownPoint.value * reveal)}
             </span>
             <span
               className={`text-xs ${
@@ -231,7 +236,7 @@ export default function ProgressLineChart({
               <g key={i}>
                 <line x1={0} y1={y} x2={chartW} y2={y} stroke={gridColor} strokeWidth="1" />
                 <text x={chartW + 5} y={y + 3} fontSize="8" fill={textColor}>
-                  {noValues ? "—" : v}
+                  {noValues ? "—" : Math.round(v * reveal)}
                 </text>
               </g>
             );
@@ -261,6 +266,8 @@ export default function ProgressLineChart({
 
           <path
             d={linePath}
+            pathLength={1}
+            className={inView ? "chart-line-draw" : "chart-line-hidden"}
             fill="none"
             stroke={lineColor}
             strokeWidth="2"
@@ -287,6 +294,9 @@ export default function ProgressLineChart({
                 key={i}
                 cx={c.x}
                 cy={c.y}
+                className={inView ? "chart-dot-pop" : "chart-dot-hidden"}
+                // Pops as the drawing line reaches it.
+                style={{ animationDelay: `${Math.round((c.x / chartW) * 750)}ms` }}
                 r={active ? 4.5 : 3}
                 fill={active ? "var(--chart-dot-ring)" : lineColor}
                 stroke={active ? lineColor : "var(--chart-dot-ring)"}

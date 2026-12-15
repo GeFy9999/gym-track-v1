@@ -268,9 +268,9 @@ export default function ExerciseDetailPage() {
     ...entry,
     sets: entry.sets.map((s) => ({ ...s, weight: conv(s.weight), unit })),
   }));
-  const visibleHistory = isPro
-    ? convertedHistory
-    : convertedHistory.slice(0, 5);
+  // Only the latest session (the list comes newest first); the rest is on
+  // the History page, linked under it.
+  const visibleHistory = convertedHistory.slice(0, 1);
 
   const demoRecords = buildDemoRecords();
 
@@ -598,11 +598,13 @@ export default function ExerciseDetailPage() {
                   </div>
                 </button>
               ))}
-              {!isPro && history.length > 5 && (
-                <p className="text-xs text-gray-400 text-center py-2 flex items-center justify-center gap-1.5">
-                  <Crown size={12} /> {t("exerciseDetail.fullHistoryPro")}
-                </p>
-              )}
+              <button
+                onClick={() => navigate("/history")}
+                className="w-full flex items-center justify-center gap-1 py-2.5 rounded-2xl bg-[#ece7dd] text-xs font-bold uppercase tracking-wide text-gray-900 active:scale-[0.99] transition-transform"
+              >
+                {t("exerciseDetail.seeFullHistory")}
+                <ChevronRight size={14} className="text-[#c9552c]" />
+              </button>
             </div>
           )}
         </div>

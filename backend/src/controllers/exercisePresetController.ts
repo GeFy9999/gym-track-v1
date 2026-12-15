@@ -11,9 +11,9 @@ export const exercisePresetRouter = express.Router();
 
 const MAX_NAME_LENGTH = 60;
 const MAX_EXERCISES = 40;
-const MAX_PRESETS_PER_USER = 200;
+export const MAX_PRESETS_PER_USER = 200;
 
-const presetInclude = {
+export const presetInclude = {
   items: {
     orderBy: { order: "asc" as const },
     include: {
@@ -38,7 +38,7 @@ type PresetRow = Awaited<
 
 // Flattens the join rows into the exercise list the app works with, and
 // hides another user's custom exercise (possible only through old data).
-const toResponse = (preset: PresetRow, userId: string) => ({
+export const toResponse = (preset: PresetRow, userId: string) => ({
   id: preset.id,
   name: preset.name,
   muscleGroup: preset.muscleGroup,
@@ -48,17 +48,22 @@ const toResponse = (preset: PresetRow, userId: string) => ({
     .map(({ userId: _owner, ...ex }) => ex),
 });
 
-const parseName = (v: unknown) => {
+export const parseName = (v: unknown) => {
   const name = optionalString(v, MAX_NAME_LENGTH)?.trim();
   return name ? name : undefined;
 };
 
 // A list of distinct exercise ids, every one visible to the user and in the
 // preset's muscle group. Returns an error message when it isn't.
+//
+// `alreadyIn`: exercises the preset already holds, accepted even if they
+// have since moved to another group (cardio moving out of Legs), so the
+// preset can still be edited.
 async function validateExerciseIds(
   value: unknown,
   muscleGroup: string,
   userId: string,
+  alreadyIn: string[] = [],
 ): Promise<{ ids: string[] } | { error: string }> {
   if (
     !Array.isArray(value) ||
@@ -68,15 +73,17 @@ async function validateExerciseIds(
     return { error: `exerciseIds (string[], max ${MAX_EXERCISES}) requis` };
   }
   const ids = [...new Set(value as string[])];
-  if (ids.length === 0) return { ids };
+  const kept = new Set(alreadyIn);
+  const toCheck = ids.filter((id) => !kept.has(id));
+  if (toCheck.length === 0) return { ids };
   const found = await prisma.exercise.count({
     where: {
-      id: { in: ids },
+      id: { in: toCheck },
       muscleGroup: { name: muscleGroup },
       OR: [{ isCustom: false }, { userId }],
     },
   });
-  if (found !== ids.length) return { error: "Exercice introuvable" };
+  if (found !== toCheck.length) return { error: "Exercice introuvable" };
   return { ids };
 }
 
@@ -159,6 +166,7 @@ exercisePresetRouter.patch(
       const id = req.params.id as string;
       const existing = await prisma.exercisePreset.findFirst({
         where: { id, userId },
+        include: { items: { select: { exerciseId: true } } },
       });
       if (!existing) {
         return res.status(404).json({ error: "Preset introuvable" });
@@ -176,6 +184,7 @@ exercisePresetRouter.patch(
           req.body.exerciseIds,
           existing.muscleGroup,
           userId,
+          existing.items.map((item) => item.exerciseId),
         );
         if ("error" in exercises) {
           return res.status(400).json({ error: exercises.error });

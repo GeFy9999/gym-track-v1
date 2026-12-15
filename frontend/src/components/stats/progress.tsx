@@ -5,6 +5,7 @@ import { getDateLocale } from "../../i18n";
 import { API_URL } from "../../lib/api";
 import { getPageCache, setPageCache } from "../../lib/pageCache";
 import ProgressLineChart from "../charts/ProgressLineChart";
+import { useCountUp, useInView } from "../../hooks/useChartReveal";
 
 type BodyWeightEntry = {
   id: string;
@@ -52,6 +53,9 @@ export default function ProgressChart() {
   const [loading, setLoading] = useState(
     () => getPageCache("bodyWeight") === undefined,
   );
+  // Entrance once scrolled into view: line draws, dots pop, numbers roll.
+  const [revealRef, inView] = useInView<HTMLDivElement>();
+  const reveal = useCountUp(1, inView);
 
   useEffect(() => {
     const fetchWeights = async () => {
@@ -158,19 +162,19 @@ export default function ProgressChart() {
         </span>
       </div>
 
-      <div className="bg-white rounded-2xl p-3">
+      <div ref={revealRef} className="bg-white rounded-2xl p-3">
       <div className="flex flex-col items-center mb-2">
         <span className="text-3xl font-black text-gray-900">
           {activeIndex !== null
             ? `${Math.round(entries[activeIndex].value)} ${getWeightUnit()}`
-            : `${Math.round(entries[entries.length - 1].value)} ${getWeightUnit()}`}
+            : `${Math.round(entries[entries.length - 1].value * reveal)} ${getWeightUnit()}`}
         </span>
 
         {activeIndex === null && entries.length >= 2 && (
           <span
             className={`text-sm font-semibold mt-1 ${totalDiff > 0 ? "text-[#c9552c]" : "text-gray-500"}`}
           >
-            {totalDiff > 0 ? "↑" : "↓"} {Math.abs(totalDiff)} {getWeightUnit()}{" "}
+            {totalDiff > 0 ? "↑" : "↓"} {Math.round(Math.abs(totalDiff) * reveal * 10) / 10} {getWeightUnit()}{" "}
             {t("stats.sessionsTotal")}
           </span>
         )}
@@ -194,7 +198,14 @@ export default function ProgressChart() {
         onMouseLeave={() => setActiveIndex(null)}
         onTouchEnd={() => setActiveIndex(null)}
       >
-        <path d={linePath} fill="none" stroke="#c9552c" strokeWidth="2.5" />
+        <path
+          d={linePath}
+          pathLength={1}
+          className={inView ? "chart-line-draw" : "chart-line-hidden"}
+          fill="none"
+          stroke="#c9552c"
+          strokeWidth="2.5"
+        />
 
         {activeIndex !== null && (
           <line
@@ -213,6 +224,9 @@ export default function ProgressChart() {
             key={e.id}
             cx={getX(i)}
             cy={getY(e.value)}
+            className={inView ? "chart-dot-pop" : "chart-dot-hidden"}
+            // Pops as the drawing line reaches it.
+            style={{ animationDelay: `${Math.round((getX(i) / chartWidth) * 750)}ms` }}
             r={activeIndex === i ? 6 : 4}
             fill={activeIndex === i ? "var(--chart-dot-ring)" : "#c9552c"}
             stroke={activeIndex === i ? "#c9552c" : "var(--chart-dot-ring)"}

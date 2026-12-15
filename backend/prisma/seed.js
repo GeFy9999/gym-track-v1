@@ -19,6 +19,9 @@ async function main() {
     { name: "Trapèze" },
     { name: "Legs" },
     { name: "Abdominaux" },
+    // Not a muscle, but its own category: running, bikes, rowers, jump
+    // rope… (services/exerciseDb.ts files them here).
+    { name: "Cardio" },
   ];
 
   for (const group of muscleGroups) {

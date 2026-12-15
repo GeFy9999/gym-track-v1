@@ -1,14 +1,26 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ChevronRight, Trophy } from "lucide-react";
+import { Trophy } from "lucide-react";
 import { getWeightUnit } from "../../utils/units";
+import RecordCard from "../profile/RecordCard";
+import ExpandableCardGrid from "./ExpandableCardGrid";
 import { API_URL } from "../../lib/api";
 
 type TrackedExercise = { id: string; exerciseId: string };
-type RecordEntry = { name: string; weight: number; exerciseId: string };
+type RecordEntry = {
+  name: string;
+  weight: number;
+  exerciseId: string;
+  muscleGroup?: string;
+};
 type ProgressPoint = { week: string; oneRepMax: number };
-type ExerciseOneRM = { exerciseId: string; name: string; points: ProgressPoint[] };
+type ExerciseOneRM = {
+  exerciseId: string;
+  name: string;
+  muscleGroup?: string;
+  points: ProgressPoint[];
+};
 
 // Fixed made-up numbers shown to non-Pro users instead of their real 1RM
 // progress — a CSS blur alone would still let the real values underneath be
@@ -61,7 +73,7 @@ export default function EstimatedOneRepMax({ isPro }: { isPro: boolean }) {
 
         const tracked: TrackedExercise[] = await trRes.json();
         const records: RecordEntry[] = await recRes.json();
-        const nameById = new Map(records.map((r) => [r.exerciseId, r.name]));
+        const byId = new Map(records.map((r) => [r.exerciseId, r]));
 
         const results = await Promise.all(
           tracked.map(async (t) => {
@@ -72,7 +84,8 @@ export default function EstimatedOneRepMax({ isPro }: { isPro: boolean }) {
             const points: ProgressPoint[] = res.ok ? await res.json() : [];
             return {
               exerciseId: t.exerciseId,
-              name: nameById.get(t.exerciseId) ?? translate("common.exercise"),
+              name: byId.get(t.exerciseId)?.name ?? translate("common.exercise"),
+              muscleGroup: byId.get(t.exerciseId)?.muscleGroup,
               points,
             };
           }),
@@ -97,7 +110,7 @@ export default function EstimatedOneRepMax({ isPro }: { isPro: boolean }) {
     return (
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {withData.map((ex) => (
-          <OneRepMaxCard key={ex.exerciseId} name={ex.name} points={ex.points} />
+          <OneRepMaxCard key={ex.exerciseId} exercise={ex} demo />
         ))}
       </div>
     );
@@ -107,11 +120,7 @@ export default function EstimatedOneRepMax({ isPro }: { isPro: boolean }) {
     return (
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 animate-pulse">
         {[1, 2].map((i) => (
-          <div key={i} className="bg-[#ece7dd] rounded-2xl p-4 shadow-sm">
-            <div className="h-3 w-20 bg-gray-300/50 rounded mb-2" />
-            <div className="h-5 w-16 bg-gray-300/50 rounded mb-2" />
-            <div className="h-3 w-10 bg-gray-300/30 rounded" />
-          </div>
+          <div key={i} className="aspect-square bg-[#ece7dd] rounded-[20px] shadow-sm" />
         ))}
       </div>
     );
@@ -129,60 +138,52 @@ export default function EstimatedOneRepMax({ isPro }: { isPro: boolean }) {
   }
 
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+    <ExpandableCardGrid>
       {withData.map((ex) => (
         <OneRepMaxCard
           key={ex.exerciseId}
-          name={ex.name}
-          points={ex.points}
+          exercise={ex}
           // The full 1RM chart lives on the exercise's detail page.
           onClick={() => navigate(`/exercise/${ex.exerciseId}`)}
         />
       ))}
-    </div>
+    </ExpandableCardGrid>
   );
 }
 
-// Current estimated 1RM and its change. No chart here — the exercise's
-// detail page (where the card leads) has the full, much better one.
+// Current estimated 1RM, with its change since the first week as a pill,
+// on the same GIF card as the records. No chart here: the exercise's
+// detail page (where the card leads) has the full one.
 function OneRepMaxCard({
-  name,
-  points,
+  exercise,
   onClick,
+  demo = false,
 }: {
-  name: string;
-  points: ProgressPoint[];
+  exercise: ExerciseOneRM;
   onClick?: () => void;
+  demo?: boolean;
 }) {
   const unit = getWeightUnit();
+  const { points } = exercise;
   const current = points[points.length - 1].oneRepMax;
   const diff = Math.round((current - points[0].oneRepMax) * 10) / 10;
+  const arrow = diff > 0 ? "\u2191" : diff < 0 ? "\u2193" : "\u2013";
 
   return (
-    <button
-      type="button"
+    <RecordCard
+      record={{
+        exerciseId: exercise.exerciseId,
+        name: exercise.name,
+        muscleGroup: exercise.muscleGroup,
+        weight: Math.round(current),
+      }}
+      unit={unit}
+      compact
+      media={!demo}
       onClick={onClick}
-      disabled={!onClick}
-      className="relative w-full text-left bg-[#ece7dd] rounded-2xl p-4 shadow-sm active:scale-[0.98] transition-transform disabled:active:scale-100"
-    >
-      {onClick && (
-        <ChevronRight size={16} className="absolute top-4 right-3 text-gray-400" />
-      )}
-      <p className="text-xs font-bold text-gray-500 uppercase tracking-wide mb-1 truncate pr-4">
-        {name}
-      </p>
-      <p className="text-lg font-black text-[#c9552c]">
-        {Math.round(current)} {unit}
-      </p>
-      {points.length >= 2 && (
-        <p
-          className={`text-[11px] font-semibold ${
-            diff > 0 ? "text-[#c9552c]" : "text-gray-400"
-          }`}
-        >
-          {diff > 0 ? "↑" : diff < 0 ? "↓" : "–"} {Math.abs(diff)} {unit}
-        </p>
-      )}
-    </button>
+      badge={
+        points.length >= 2 ? `${arrow} ${Math.abs(diff)} ${unit}` : undefined
+      }
+    />
   );
 }

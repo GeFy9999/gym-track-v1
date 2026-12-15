@@ -1,4 +1,6 @@
 import express from "express";
+import { scheduleRivalCheck } from "../services/rivalService.js";
+import { prisma } from "../prisma.js";
 import {
   createSet,
   editSet,
@@ -29,6 +31,21 @@ const optionalDuration = (v: unknown) => {
   return n === undefined ? undefined : Math.min(86_400, Math.max(0, Math.round(n)));
 };
 
+// Floors or steps climbed on a stair machine: whole, up to 100 000.
+const optionalClimb = (v: unknown) => {
+  const n = optionalNumber(v);
+  return n === undefined ? undefined : Math.min(100_000, Math.max(0, Math.round(n)));
+};
+
+// A cardio set's distance in km: to the metre, up to 1000 km. Metres
+// rather than 10 m steps, so a distance typed in miles reads back the same.
+const optionalDistance = (v: unknown) => {
+  const n = optionalNumber(v);
+  return n === undefined
+    ? undefined
+    : Math.min(1000, Math.max(0, Math.round(n * 1000) / 1000));
+};
+
 // GET /api/sets/:sessionExerciseId - tous les sets d'un exercice de session
 setsRouter.get(
   "/:sessionExerciseId",
@@ -47,6 +64,19 @@ setsRouter.get(
     }
   },
 );
+
+// A set written may be a new best: rivals get told (once it settles).
+async function checkRivals(userId: string, sessionExerciseId: string) {
+  try {
+    const se = await prisma.sessionExercise.findUnique({
+      where: { id: sessionExerciseId },
+      select: { exerciseId: true },
+    });
+    if (se) scheduleRivalCheck(userId, se.exerciseId);
+  } catch (err) {
+    console.error("[rivals] schedule failed", err);
+  }
+}
 
 // POST /api/sets - créer un set
 setsRouter.post("", authMiddleware, async (req: AuthRequest, res) => {
@@ -76,8 +106,12 @@ setsRouter.post("", authMiddleware, async (req: AuthRequest, res) => {
         unit: optionalString(body.unit, 10),
         type: optionalString(body.type, 20),
         durationSeconds: optionalDuration(body.durationSeconds),
+        distance: optionalDistance(body.distance),
+        floors: optionalClimb(body.floors),
+        steps: optionalClimb(body.steps),
       }),
     });
+    void checkRivals(req.userId!, sessionExerciseId);
     return res.status(201).json(set);
   } catch (error) {
     return sendServerError(res, error);
@@ -102,8 +136,12 @@ setsRouter.patch("/:id", authMiddleware, async (req: AuthRequest, res) => {
         completed: optionalBoolean(body.completed),
         type: optionalString(body.type, 20),
         durationSeconds: optionalDuration(body.durationSeconds),
+        distance: optionalDistance(body.distance),
+        floors: optionalClimb(body.floors),
+        steps: optionalClimb(body.steps),
       }),
     );
+    void checkRivals(req.userId!, set.sessionExerciseId);
     return res.status(200).json(set);
   } catch (error) {
     return sendServerError(res, error);

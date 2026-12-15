@@ -14,6 +14,10 @@ import { FullPageSpinner } from "./components/Spinner";
 import { Capacitor } from "@capacitor/core";
 import { App as CapacitorApp } from "@capacitor/app";
 import { syncLoyaltyReminders } from "./lib/loyaltyReminders";
+import { cancelActivityReminders } from "./lib/activityReminders";
+import { PENDING_FRIEND_CODE_KEY } from "./lib/social";
+import { initPush } from "./lib/push";
+import LiveBanner from "./components/LiveBanner";
 import { lazyPage } from "./lib/lazyPage";
 import AnalyticsConsent from "./components/AnalyticsConsent";
 import { clearLocalStorageKeepingConsent, trackScreen } from "./lib/analytics";
@@ -40,6 +44,11 @@ const StatsPage = lazyPage(() => import("./pages/Stats.tsx"));
 const SessionPage = lazyPage(() => import("./pages/Session.tsx"));
 const HistoryPage = lazyPage(() => import("./pages/History.tsx"));
 const ProfilePage = lazyPage(() => import("./pages/Profile.tsx"));
+const SettingsPage = lazyPage(() => import("./pages/Settings.tsx"));
+const FriendsPage = lazyPage(() => import("./pages/Friends.tsx"));
+const AddFriendLinkPage = lazyPage(() => import("./pages/AddFriendLink.tsx"));
+const RivalsPage = lazyPage(() => import("./pages/Rivals.tsx"));
+const RivalPage = lazyPage(() => import("./pages/Rival.tsx"));
 const ForgotPasswordPage = lazyPage(() => import("./pages/ForgotPassword.tsx"));
 const ResetPasswordPage = lazyPage(() => import("./pages/ResetPassword.tsx"));
 const VerifyEmailPendingPage = lazyPage(() => import("./pages/VerifyEmailPending.tsx"));
@@ -47,6 +56,7 @@ const VerifyEmailPage = lazyPage(() => import("./pages/VerifyEmail.tsx"));
 const ProgressPhotosPage = lazyPage(() => import("./pages/ProgressPhotos.tsx"));
 const ImportPage = lazyPage(() => import("./pages/Import.tsx"));
 const ExercisesPage = lazyPage(() => import("./pages/Exercises.tsx"));
+const PresetHubPage = lazyPage(() => import("./pages/PresetHub.tsx"));
 const ExerciseDetailPage = lazyPage(() => import("./pages/ExerciseDetail.tsx"));
 const UpgradePage = lazyPage(() => import("./pages/Upgrade.tsx"));
 const PrivacyPolicyPage = lazyPage(() => import("./pages/PrivacyPolicy.tsx"));
@@ -60,6 +70,11 @@ const ALL_PAGES = [
   SessionPage,
   HistoryPage,
   ProfilePage,
+  SettingsPage,
+  FriendsPage,
+  AddFriendLinkPage,
+  RivalsPage,
+  RivalPage,
   ForgotPasswordPage,
   ResetPasswordPage,
   VerifyEmailPendingPage,
@@ -67,6 +82,7 @@ const ALL_PAGES = [
   ProgressPhotosPage,
   ImportPage,
   ExercisesPage,
+  PresetHubPage,
   ExerciseDetailPage,
   UpgradePage,
   PrivacyPolicyPage,
@@ -138,6 +154,7 @@ function checkSessionOnce(token: string): Promise<"ok" | "expired"> {
       if (res.status === 401 || res.status === 403) {
         // The session really is over (expired / revoked token).
         syncLoyaltyReminders(null);
+        cancelActivityReminders();
         clearLocalStorageKeepingConsent();
         return "expired";
       }
@@ -228,13 +245,16 @@ function AppShell() {
       "/progression",
       "/import",
       "/upgrade",
+      "/settings",
       "/privacy",
       "/terms",
       "/account-deletion",
       "/legal",
     ].includes(location.pathname) ||
     location.pathname.startsWith("/session/") ||
-    location.pathname.startsWith("/exercise/");
+    location.pathname.startsWith("/exercise/") ||
+    location.pathname.startsWith("/friend") ||
+    location.pathname.startsWith("/rivals");
 
   const getApiHealth = async (): Promise<void> => {
     try {
@@ -252,6 +272,28 @@ function AppShell() {
   useEffect(() => {
     getApiHealth();
   }, []);
+
+  // An invitation link opened signed out (pages/AddFriendLink.tsx): back
+  // to it once signed in.
+  const navigateTo = useNavigate();
+  useEffect(() => {
+    if (!localStorage.getItem("token")) return;
+    if (location.pathname.startsWith("/friend/")) return;
+    let pending: string | null = null;
+    try {
+      pending = localStorage.getItem(PENDING_FRIEND_CODE_KEY);
+      if (pending) localStorage.removeItem(PENDING_FRIEND_CODE_KEY);
+    } catch {
+      // Storage unavailable.
+    }
+    if (pending) navigateTo(`/friend/${encodeURIComponent(pending)}`);
+  }, [location.pathname, navigateTo]);
+
+  // Push notifications, once signed in (no-op until Firebase is set up).
+  const signedIn = !!localStorage.getItem("token");
+  useEffect(() => {
+    if (signedIn) void initPush((url) => navigateTo(url));
+  }, [signedIn, navigateTo]);
 
   useEffect(() => {
     trackScreen(location.pathname);
@@ -353,10 +395,59 @@ function AppShell() {
               }
             />
             <Route
+              path="/settings"
+              element={
+                <ProtectedRoute>
+                  <SettingsPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/friends"
+              element={
+                <ProtectedRoute>
+                  <FriendsPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/friends/:userId"
+              element={
+                <ProtectedRoute>
+                  <ProfilePage />
+                </ProtectedRoute>
+              }
+            />
+            <Route path="/friend/:code" element={<AddFriendLinkPage />} />
+            <Route
+              path="/rivals"
+              element={
+                <ProtectedRoute>
+                  <RivalsPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/rivals/:id"
+              element={
+                <ProtectedRoute>
+                  <RivalPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
               path="/exercises"
               element={
                 <ProtectedRoute>
                   <ExercisesPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/presets"
+              element={
+                <ProtectedRoute>
+                  <PresetHubPage />
                 </ProtectedRoute>
               }
             />
@@ -403,6 +494,7 @@ function AppShell() {
           </Routes>
           </Suspense>
           {!hideNav && <BottomNav />}
+          {signedIn && <LiveBanner />}
         </div>
       </div>
     </RestTimerProvider>

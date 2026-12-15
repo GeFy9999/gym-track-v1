@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { API_URL } from "../../lib/api";
+import { useCountUp, useInView } from "../../hooks/useChartReveal";
 
 type MuscleGroupVolume = {
   name: string;
@@ -50,28 +51,7 @@ export default function MuscleVolume({ isPro }: { isPro: boolean }) {
     fetchVolume();
   }, [isPro]);
 
-  if (!isPro) {
-    return (
-      <div className="bg-[#ece7dd] rounded-2xl p-4 space-y-3.5 shadow-sm">
-        {DEMO_VOLUMES.map(({ name, sets, percentage }, i) => (
-          <div key={name} className="flex items-center gap-3">
-            <span className="text-xs font-bold text-gray-900 uppercase tracking-wide w-20 shrink-0">
-              {name}
-            </span>
-            <div className="flex-1 h-3 bg-white/50 rounded-full overflow-hidden">
-              <div
-                className="h-full rounded-full"
-                style={{ width: `${percentage}%`, background: getBarColor(i) }}
-              />
-            </div>
-            <span className="text-xs font-bold text-gray-900 w-14 text-right">
-              {sets} SET{sets === 1 ? "" : "S"}
-            </span>
-          </div>
-        ))}
-      </div>
-    );
-  }
+  if (!isPro) return <VolumeBars volumes={DEMO_VOLUMES} />;
 
   if (loading) {
     return (
@@ -117,24 +97,63 @@ export default function MuscleVolume({ isPro }: { isPro: boolean }) {
     );
   }
 
+  return <VolumeBars volumes={volumes} />;
+}
+
+// The bars grow from 0 and the set counts roll up once the card is
+// scrolled into view, one row slightly after the other.
+function VolumeBars({ volumes }: { volumes: MuscleGroupVolume[] }) {
+  const [revealRef, inView] = useInView<HTMLDivElement>();
   return (
-    <div className="bg-[#ece7dd] rounded-2xl p-4 space-y-3.5 shadow-sm">
-      {volumes.map(({ name, sets, percentage }, i) => (
-        <div key={name} className="flex items-center gap-3">
-          <span className="text-xs font-bold text-gray-900 uppercase tracking-wide w-20 shrink-0">
-            {name}
-          </span>
-          <div className="flex-1 h-3 bg-white/50 rounded-full overflow-hidden">
-            <div
-              className="h-full rounded-full transition-all duration-500"
-              style={{ width: `${percentage}%`, background: getBarColor(i) }}
-            />
-          </div>
-          <span className="text-xs font-bold text-gray-900 w-14 text-right">
-            {sets} SET{sets === 1 ? "" : "S"}
-          </span>
-        </div>
+    <div
+      ref={revealRef}
+      className="bg-[#ece7dd] rounded-2xl p-4 space-y-3.5 shadow-sm"
+    >
+      {volumes.map((volume, i) => (
+        <VolumeRow key={volume.name} volume={volume} index={i} inView={inView} />
       ))}
+    </div>
+  );
+}
+
+const ROW_STAGGER_MS = 90;
+
+function VolumeRow({
+  volume: { name, sets, percentage },
+  index,
+  inView,
+}: {
+  volume: MuscleGroupVolume;
+  index: number;
+  inView: boolean;
+}) {
+  const delay = index * ROW_STAGGER_MS;
+  const [started, setStarted] = useState(false);
+  useEffect(() => {
+    if (!inView) return;
+    const timeout = window.setTimeout(() => setStarted(true), delay);
+    return () => window.clearTimeout(timeout);
+  }, [inView, delay]);
+  const shownSets = Math.round(useCountUp(sets, started, 800));
+
+  return (
+    <div className="flex items-center gap-3">
+      <span className="text-xs font-bold text-gray-900 uppercase tracking-wide w-20 shrink-0">
+        {name}
+      </span>
+      <div className="flex-1 h-3 bg-white/50 rounded-full overflow-hidden">
+        <div
+          className="h-full rounded-full transition-[width] duration-[800ms] ease-out motion-reduce:transition-none"
+          style={{
+            width: inView ? `${percentage}%` : "0%",
+            transitionDelay: `${delay}ms`,
+            background: getBarColor(index),
+          }}
+        />
+      </div>
+      <span className="text-xs font-bold text-gray-900 w-14 text-right">
+        {shownSets} SET{sets === 1 ? "" : "S"}
+      </span>
     </div>
   );
 }

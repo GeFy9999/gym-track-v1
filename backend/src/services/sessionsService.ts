@@ -63,6 +63,51 @@ export async function completeSession(
   });
 }
 
+// How many weeks in a row (Monday to Sunday) have at least one session with
+// sets, counting back from this week. This week not having one yet doesn't
+// break the streak: it just isn't counted.
+export async function getWeekStreak(userId: string): Promise<number> {
+  // Check week by week going backwards
+  let streak = 0;
+  const now = new Date();
+
+  // Start from current week's Monday
+  const day = now.getDay();
+  const diff = day === 0 ? 6 : day - 1;
+  const monday = new Date(now);
+  monday.setDate(now.getDate() - diff);
+  monday.setHours(0, 0, 0, 0);
+
+  // Check current week first
+  const currentWeekSessions = await getUserSessions(userId, monday, now);
+  const currentWithSets = currentWeekSessions.filter((s) =>
+    s.sessionExercises.some((se) => se.sets.length > 0),
+  );
+  if (currentWithSets.length > 0) {
+    streak++;
+  }
+
+  // Then check previous weeks
+  let checkMonday = new Date(monday);
+  while (true) {
+    const prevMonday = new Date(checkMonday);
+    prevMonday.setDate(checkMonday.getDate() - 7);
+    const prevSunday = new Date(checkMonday);
+    prevSunday.setMilliseconds(-1);
+
+    const sessions = await getUserSessions(userId, prevMonday, prevSunday);
+    const withSets = sessions.filter((s) =>
+      s.sessionExercises.some((se) => se.sets.length > 0),
+    );
+    if (withSets.length === 0) break;
+
+    streak++;
+    checkMonday = prevMonday;
+  }
+
+  return streak;
+}
+
 export async function getUserPersonalRecords(userId: string) {
   const sessions = await getAllUserSessions(userId);
 
@@ -82,10 +127,18 @@ export async function getUserPersonalRecords(userId: string) {
     }
   }
 
+  const ids = Object.values(records).map((r) => r.exerciseId);
+  const groups = await prisma.exercise.findMany({
+    where: { id: { in: ids } },
+    select: { id: true, muscleGroup: { select: { name: true } } },
+  });
+  const groupOf = new Map(groups.map((g) => [g.id, g.muscleGroup.name]));
+
   return Object.entries(records).map(([name, data]) => ({
     name,
     weight: data.weight,
     exerciseId: data.exerciseId,
+    muscleGroup: groupOf.get(data.exerciseId) ?? "",
   }));
 }
 
@@ -159,7 +212,16 @@ const hasSetData = (s: {
   weight: number;
   reps: number;
   durationSeconds: number | null;
-}) => s.weight > 0 || s.reps > 0 || (s.durationSeconds ?? 0) > 0;
+  distance: number | null;
+  floors: number | null;
+  steps: number | null;
+}) =>
+  s.weight > 0 ||
+  s.reps > 0 ||
+  (s.durationSeconds ?? 0) > 0 ||
+  (s.distance ?? 0) > 0 ||
+  (s.floors ?? 0) > 0 ||
+  (s.steps ?? 0) > 0;
 
 // Per-exercise summary (session count + last time done) for the exercise
 // list page — avoids the frontend firing one request per exercise.
@@ -223,6 +285,9 @@ export async function getUserExerciseHistory(userId: string, exerciseId: string)
             weight: s.weight,
             reps: s.reps,
             durationSeconds: s.durationSeconds,
+            distance: s.distance,
+            floors: s.floors,
+            steps: s.steps,
             unit: s.unit,
             type: s.type,
           })),

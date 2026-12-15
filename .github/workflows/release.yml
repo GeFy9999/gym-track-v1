@@ -105,6 +105,10 @@ jobs:
     # preinstalled on this image, and ubuntu-latest moves to Ubuntu 26 from
     # Oct 19, 2026 — upgrade deliberately, not as a surprise.
     runs-on: ubuntu-24.04
+    env:
+      # Push notifications (Firebase): on only once the GOOGLE_SERVICES_JSON
+      # secret exists — without it the app is built exactly as before.
+      PUSH_ENABLED: ${{ secrets.GOOGLE_SERVICES_JSON != '' }}
 
     steps:
       - uses: actions/checkout@v5
@@ -121,11 +125,20 @@ jobs:
 
       - name: Build web assets
         working-directory: frontend
+        env:
+          VITE_PUSH_ENABLED: ${{ env.PUSH_ENABLED }}
         run: npm run build
 
       - name: Sync Capacitor Android project
         working-directory: frontend
         run: npx cap sync android
+
+      # The Firebase project's Android config (push notifications). The
+      # Android build applies the google-services plugin only when it's here.
+      - name: Restore Firebase config
+        if: env.PUSH_ENABLED == 'true'
+        working-directory: frontend/android/app
+        run: echo '${{ secrets.GOOGLE_SERVICES_JSON }}' > google-services.json
 
       - uses: actions/setup-java@v5
         with:
@@ -197,4 +210,4 @@ jobs:
       - name: Remove restored secrets from the workspace
         if: always()
         working-directory: frontend/android
-        run: rm -f gymstrack-release.jks keystore.properties play-store-key.json
+        run: rm -f gymstrack-release.jks keystore.properties play-store-key.json app/google-services.json

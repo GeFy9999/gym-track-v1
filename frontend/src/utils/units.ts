@@ -6,6 +6,18 @@ export function getWeightUnit(): string {
   return user.weightUnit || "lb";
 }
 
+// Cardio distances: "km" or "mi", chosen in the first-launch
+// questionnaire (older accounts follow their weight unit).
+export function getDistanceUnit(): "km" | "mi" {
+  const stored = localStorage.getItem("user");
+  if (!stored) return "km";
+  const user = JSON.parse(stored);
+  if (user.distanceUnit === "km" || user.distanceUnit === "mi") {
+    return user.distanceUnit;
+  }
+  return user.weightUnit === "lb" ? "mi" : "km";
+}
+
 export function getRestTimerSeconds(): number {
   const stored = localStorage.getItem("user");
   if (!stored) return 120;

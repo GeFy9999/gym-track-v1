@@ -4,9 +4,12 @@ import { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { API_URL } from "../lib/api";
+import { getDistanceUnit } from "../utils/units";
 import { useIsPro } from "./useIsPro";
 import { useRestTimerContext } from "../contexts/RestTimerContext";
 import { syncLoyaltyReminders } from "../lib/loyaltyReminders";
+import { cancelActivityReminders } from "../lib/activityReminders";
+import { forgetPushToken } from "../lib/push";
 import { clearLocalStorageKeepingConsent, resetAnalytics } from "../lib/analytics";
 import { formatMoney, getCachedStorePrices } from "../lib/storePrices";
 
@@ -41,6 +44,7 @@ export function useProfileSettings() {
   const [success, setSuccess] = useState<string | null>(null);
   const [recoveryEmail, setRecoveryEmail] = useState(user?.recoveryEmail || "");
   const [weightUnit, setWeightUnit] = useState(user?.weightUnit || "lb");
+  const [distanceUnit, setDistanceUnit] = useState(getDistanceUnit);
   const [language, setLanguage] = useState(user?.language || i18n.language || "fr");
   const [restTimerSeconds, setRestTimerSeconds] = useState(
     user?.restTimerSeconds || 120,
@@ -134,6 +138,8 @@ export function useProfileSettings() {
   const handleLogout = () => {
     stopRestTimer();
     syncLoyaltyReminders(null); // this phone must not remind a signed-out account
+    cancelActivityReminders();
+    void forgetPushToken(); // reads the auth token: before it's removed below
     localStorage.removeItem("token");
     localStorage.removeItem("user");
     localStorage.removeItem("weightSnooze");
@@ -173,6 +179,7 @@ export function useProfileSettings() {
         headers: { Authorization: `Bearer ${token}` },
       });
       syncLoyaltyReminders(null);
+      cancelActivityReminders();
       resetAnalytics();
       clearLocalStorageKeepingConsent();
       navigate("/login");
@@ -229,6 +236,32 @@ export function useProfileSettings() {
         localStorage.setItem("user", JSON.stringify(u));
       }
       setActiveModal(null);
+      setSuccess(t("profile.toastUnitChanged", { unit }));
+      setTimeout(() => setSuccess(null), 3000);
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const handleDistanceUnit = async (unit: "km" | "mi") => {
+    try {
+      const token = localStorage.getItem("token");
+      const res = await fetch(`${API_URL}/auth/distance-unit`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ distanceUnit: unit }),
+      });
+      if (!res.ok) return;
+      setDistanceUnit(unit);
+      const s = localStorage.getItem("user");
+      if (s) {
+        const u = JSON.parse(s);
+        u.distanceUnit = unit;
+        localStorage.setItem("user", JSON.stringify(u));
+      }
       setSuccess(t("profile.toastUnitChanged", { unit }));
       setTimeout(() => setSuccess(null), 3000);
     } catch (err) {
@@ -368,6 +401,7 @@ export function useProfileSettings() {
     recoveryEmail,
     setRecoveryEmail,
     weightUnit,
+    distanceUnit,
     language,
     restTimerSeconds,
     restTimerEnabled,
@@ -389,6 +423,7 @@ export function useProfileSettings() {
     handleDeleteAccount,
     handleRecoveryEmail,
     handleWeightUnit,
+    handleDistanceUnit,
     handleLanguage,
     handleRestTimer,
     handleRestTimerEnabled,

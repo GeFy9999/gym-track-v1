@@ -19,6 +19,8 @@ export type QuizAnswers = {
   usedOtherApp: boolean;
   weightUnit: "kg" | "lb";
   bodyWeight: number | null;
+  // Absent from answers saved before the question existed.
+  distanceUnit?: "km" | "mi";
   restTimerEnabled: boolean;
   restTimerSeconds: number;
   referralSource: ReferralSource | null;
@@ -109,6 +111,7 @@ function patchStoredUser(answers: QuizAnswers) {
     if (!stored) return;
     const u = JSON.parse(stored);
     u.weightUnit = answers.weightUnit;
+    if (answers.distanceUnit) u.distanceUnit = answers.distanceUnit;
     u.restTimerEnabled = answers.restTimerEnabled;
     if (answers.restTimerEnabled) u.restTimerSeconds = answers.restTimerSeconds;
     localStorage.setItem("user", JSON.stringify(u));
@@ -166,6 +169,13 @@ export function applyPendingQuizAnswers(): { goToImport: boolean } | null {
       restTimerEnabled: answers.restTimerEnabled,
     }),
   ];
+  if (answers.distanceUnit) {
+    requests.push(
+      send("/auth/distance-unit", "PATCH", {
+        distanceUnit: answers.distanceUnit,
+      }),
+    );
+  }
   if (answers.restTimerEnabled) {
     requests.push(
       send("/auth/rest-timer", "PATCH", {

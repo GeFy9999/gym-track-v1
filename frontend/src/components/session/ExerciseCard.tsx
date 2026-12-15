@@ -1,4 +1,5 @@
 import { useState } from "react";
+import FriendsOnExercise, { type FriendRecord } from "./FriendsOnExercise";
 import { useTranslation } from "react-i18next";
 import { Plus, Trash2, Trophy, Link2, Unlink, StickyNote, Flame, Crown, MoreVertical } from "lucide-react";
 import type { SessionExercise, SetData } from "../../types/session";
@@ -6,7 +7,9 @@ import { formatDuration } from "../../utils/units";
 import { formatLastTime, type Delta as DeltaType, type LastTime as LastTimeType } from "../../hooks/useExerciseDeltas";
 import type { LoadingType } from "../../utils/loadingType";
 import type { TrackingType } from "../../utils/trackingType";
+import type { CardioMetric, ClimbField } from "../../utils/cardioMetrics";
 import LoadingTypeSheet from "./LoadingTypeSheet";
+import CardioMetricsSheet from "./CardioMetricsSheet";
 import BarbellSelector from "./BarbellSelector";
 import RestTimerPicker from "./RestTimerPicker";
 import SetRow from "./SetRow";
@@ -17,12 +20,25 @@ type LastTime = LastTimeType | undefined;
 
 type Props = {
   se: SessionExercise;
+  // Friends who did this exercise, strongest first (empty: none, or the
+  // setting is off).
+  friends?: FriendRecord[];
   seIndex: number;
   totalExercises: number;
   // null when loading-type inputs are off (free plan or disabled in the
   // profile) — the card then shows a plain weight input.
   loadingType: LoadingType | null;
   trackingType: TrackingType;
+  // Cardio exercises only (null otherwise): what their sets log, whether
+  // that's the user's own choice, and the account's distance unit.
+  cardioMetrics: CardioMetric[] | null;
+  isCardioMetricsOverridden: boolean;
+  distanceUnit: string;
+  onSaveCardioMetrics: (metrics: CardioMetric[] | null) => void;
+  onLocalDistanceChange: (setId: string, distance: number) => void;
+  onCommitDistance: (setId: string, distance: number) => void;
+  onLocalClimbChange: (setId: string, field: ClimbField, value: number) => void;
+  onCommitClimb: (setId: string, field: ClimbField, value: number) => void;
   isLoadingTypeOverridden: boolean;
   barWeight: number;
   unit: string;
@@ -62,10 +78,19 @@ type Props = {
 
 export default function ExerciseCard({
   se,
+  friends,
   seIndex,
   totalExercises,
   loadingType,
   trackingType,
+  cardioMetrics,
+  isCardioMetricsOverridden,
+  distanceUnit,
+  onSaveCardioMetrics,
+  onLocalDistanceChange,
+  onCommitDistance,
+  onLocalClimbChange,
+  onCommitClimb,
   isLoadingTypeOverridden,
   barWeight,
   unit,
@@ -107,6 +132,16 @@ export default function ExerciseCard({
   const [showInfo, setShowInfo] = useState(false);
   const [showActionsMenu, setShowActionsMenu] = useState(false);
   const [showLoadingMenu, setShowLoadingMenu] = useState(false);
+  const [showCardioMenu, setShowCardioMenu] = useState(false);
+  // The cardio chip names what's logged: "Body weight" for a count alone,
+  // the metrics otherwise ("Km · Time · Pace").
+  const cardioChipLabel = !cardioMetrics
+    ? ""
+    : cardioMetrics.length === 1 && cardioMetrics[0] === "COUNT"
+      ? t("session.bodyweight")
+      : cardioMetrics
+          .map((m) => t(`session.cardio.${m}_short`, { unit: distanceUnit }))
+          .join(" · ");
   const [showRestPicker, setShowRestPicker] = useState(false);
   // The highest weight logged for this exercise last time it was done, so
   // each set's input can flag "+X" the moment a heavier weight is entered
@@ -279,6 +314,13 @@ export default function ExerciseCard({
           <h2 className="text-2xl font-black uppercase text-white leading-tight">
             {se.exercise.name}
           </h2>
+          {friends && friends.length > 0 && (
+            <FriendsOnExercise
+              exerciseName={se.exercise.name}
+              friends={friends}
+              unit={unit}
+            />
+          )}
         </div>
 
         {!readOnly && (
@@ -290,6 +332,15 @@ export default function ExerciseCard({
                 className="text-[11px] font-bold uppercase tracking-wide px-3 py-1.5 rounded-full bg-[#c9552c] text-white"
               >
                 {t(`session.loadingType.${loadingType}`)}
+              </button>
+            )}
+
+            {cardioMetrics && (
+              <button
+                onClick={() => setShowCardioMenu(true)}
+                className="text-[11px] font-bold uppercase tracking-wide px-3 py-1.5 rounded-full bg-[#c9552c] text-white"
+              >
+                {cardioChipLabel}
               </button>
             )}
 
@@ -314,6 +365,17 @@ export default function ExerciseCard({
             isOverridden={isLoadingTypeOverridden}
             onSelect={onSelectLoadingType}
             onClose={() => setShowLoadingMenu(false)}
+          />
+        )}
+
+        {!readOnly && cardioMetrics && showCardioMenu && (
+          <CardioMetricsSheet
+            exerciseName={se.exercise.name}
+            current={cardioMetrics}
+            isOverridden={isCardioMetricsOverridden}
+            distanceUnit={distanceUnit}
+            onSave={onSaveCardioMetrics}
+            onClose={() => setShowCardioMenu(false)}
           />
         )}
 
@@ -386,6 +448,19 @@ export default function ExerciseCard({
                 onLocalDurationChange(set.id, seconds)
               }
               onCommitDuration={(seconds) => onCommitDuration(set.id, seconds)}
+              cardioMetrics={cardioMetrics}
+              distanceUnit={distanceUnit}
+              onLocalDistanceChange={(distance) =>
+                onLocalDistanceChange(set.id, distance)
+              }
+              onCommitDistance={(distance) => onCommitDistance(set.id, distance)}
+              onLocalClimbChange={(field, value) =>
+                onLocalClimbChange(set.id, field, value)
+              }
+              onCommitClimb={(field, value) => onCommitClimb(set.id, field, value)}
+              onOpenCardioMetrics={
+                cardioMetrics ? () => setShowCardioMenu(true) : undefined
+              }
               onToggleCompleted={() => onToggleSetCompleted(set)}
               onDelete={() => onDeleteSet(set.id)}
             />

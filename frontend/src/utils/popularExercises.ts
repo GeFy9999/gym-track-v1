@@ -32,4 +32,5 @@ export const POPULAR_EXERCISES_BY_MUSCLE_GROUP: { [key: string]: string[] } = {
   "Avant-bras": ["Wrist Curl", "Reverse Curl", "Farmer Walk", "Dead Hang"],
   Trapèze: ["Shrug", "Face Pull", "Upright Row", "Rack Pull"],
   Abdominaux: ["Crunch", "Plank", "Leg Raise", "Ab Wheel", "Cable Crunch"],
+  Cardio: ["Treadmill", "Cycling", "Elliptical", "Jump Rope", "Stair", "Ergometer"],
 };

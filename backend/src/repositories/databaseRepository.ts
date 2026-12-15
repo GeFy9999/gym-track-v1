@@ -142,7 +142,9 @@ export async function getSessionById(sessionId: string) {
       sessionExercises: {
         orderBy: { order: "asc" },
         include: {
-          exercise: true,
+          // The group's name tells the session screen which exercises
+          // are cardio (their set inputs can be chosen).
+          exercise: { include: { muscleGroup: { select: { name: true } } } },
           sets: true,
         },
       },
@@ -176,6 +178,9 @@ export async function insertSet(set: {
   unit?: string;
   type?: string;
   durationSeconds?: number;
+  distance?: number;
+  floors?: number;
+  steps?: number;
 }) {
   return await prisma.set.create({
     data: set,
@@ -191,6 +196,9 @@ export async function updateSet(
     completed?: boolean;
     type?: string;
     durationSeconds?: number;
+    distance?: number;
+    floors?: number;
+    steps?: number;
   },
 ) {
   return await prisma.set.update({

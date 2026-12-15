@@ -37,7 +37,7 @@ const GIF = Buffer.from(
 let groupId: (name: string) => string;
 
 beforeAll(async () => {
-  for (const name of ["Chest", "Legs", "Biceps", "Dos"]) {
+  for (const name of ["Chest", "Legs", "Biceps", "Dos", "Cardio"]) {
     await prisma.muscleGroup.upsert({ where: { name }, update: {}, create: { name } });
   }
   const groups = await prisma.muscleGroup.findMany();
@@ -109,9 +109,9 @@ describe("ExerciseDB import", () => {
       muscleGroupId: groupId("Chest"),
     });
 
-    // New entry created in its mapped group (cardio → Legs).
+    // New entry created in its mapped group (cardio → Cardio).
     const created = await exerciseNamed("Brand-New Sled Push");
-    expect(created?.muscleGroupId).toBe(groupId("Legs"));
+    expect(created?.muscleGroupId).toBe(groupId("Cardio"));
     expect(created?.exerciseDbId).toBe("9003");
 
     // Unused duplicate and unused orphan removed; logged orphan kept.
@@ -133,6 +133,56 @@ describe("ExerciseDB import", () => {
       "old legacy name": "9002",
     });
     expect(again).toMatchObject({ created: 0, deleted: 0, renamed: 0 });
+  });
+
+  it("moves cardio out of Legs, leaves other groups alone, keeps presets editable", async () => {
+    const { token } = await registerUser();
+    const treadmill = await prisma.exercise.create({
+      data: { name: "Test Treadmill Jog", muscleGroupId: groupId("Legs"), isCustom: false },
+    });
+    // Filed in Chest though ExerciseDB says biceps: not a cardio move, stays.
+    const misfiled = await prisma.exercise.create({
+      data: { name: "Test Odd Curl", muscleGroupId: groupId("Chest"), isCustom: false },
+    });
+    const squat = await prisma.exercise.create({
+      data: { name: "Test Legs Squat", muscleGroupId: groupId("Legs"), isCustom: false },
+    });
+    const preset = await request(app)
+      .post("/api/exercise-presets")
+      .set("Authorization", `Bearer ${token}`)
+      .send({ name: "Legs day", muscleGroup: "Legs", exerciseIds: [treadmill.id] });
+    expect(preset.status).toBe(201);
+
+    await importExerciseDb(
+      prisma,
+      [
+        // The first test's catalog too: anything missing would be dropped.
+        entry("9001", "test barbell press", "chest"),
+        entry("9002", "legacy renamed curl", "biceps"),
+        entry("9003", "brand-new sled push", "cardiovascular system", "cardio"),
+        entry("9101", "test treadmill jog", "cardiovascular system", "cardio"),
+        entry("9102", "test odd curl", "biceps"),
+        entry("9103", "test legs squat", "quadriceps"),
+      ],
+      {},
+    );
+
+    const groupOf = async (id: string) =>
+      (await prisma.exercise.findUnique({ where: { id } }))?.muscleGroupId;
+    expect(await groupOf(treadmill.id)).toBe(groupId("Cardio"));
+    expect(await groupOf(misfiled.id)).toBe(groupId("Chest"));
+    expect(await groupOf(squat.id)).toBe(groupId("Legs"));
+
+    // The Legs preset still holds the treadmill and can still be edited.
+    const edit = await request(app)
+      .patch(`/api/exercise-presets/${preset.body.id}`)
+      .set("Authorization", `Bearer ${token}`)
+      .send({ exerciseIds: [treadmill.id, squat.id] });
+    expect(edit.status).toBe(200);
+    expect(edit.body.exercises.map((e: { id: string }) => e.id)).toEqual([
+      treadmill.id,
+      squat.id,
+    ]);
   });
 
   it("gives same-named variants distinct names", () => {

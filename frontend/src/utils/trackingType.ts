@@ -1,4 +1,6 @@
-import { formatDuration } from "./units";
+import i18n from "../i18n";
+import { formatDuration, getDistanceUnit } from "./units";
+import { formatDistance } from "./cardioMetrics";
 
 // What a set of an exercise records, which decides the set inputs:
 // - WEIGHT_REPS: weight × reps (the default)
@@ -64,15 +66,52 @@ export function getTrackingType(exercise: {
 }
 
 /**
- * One set in a few characters, whatever the exercise records: "12:30" for
- * a timed set, "12 reps" for bodyweight, "100 kg × 8" otherwise.
+ * One set in a few characters, whatever the exercise records: "5 km ·
+ * 25:00" for a cardio distance, "12:30" for a timed set, "12 reps" for
+ * bodyweight, "100 kg × 8" otherwise.
  */
 export function formatSetValue(
-  set: { weight: number; reps: number; unit: string; durationSeconds?: number | null },
+  set: {
+    weight: number;
+    reps: number;
+    unit: string;
+    durationSeconds?: number | null;
+    distance?: number | null;
+    floors?: number | null;
+    steps?: number | null;
+  },
 ): string {
+  if ((set.distance ?? 0) > 0) {
+    const unit = getDistanceUnit();
+    const distance = `${formatDistance(set.distance!, unit)} ${unit}`;
+    return (set.durationSeconds ?? 0) > 0
+      ? `${distance} · ${formatDuration(set.durationSeconds!)}`
+      : distance;
+  }
+  const climb = formatClimb(set);
+  if (climb) {
+    return (set.durationSeconds ?? 0) > 0
+      ? `${climb} · ${formatDuration(set.durationSeconds!)}`
+      : climb;
+  }
   if ((set.durationSeconds ?? 0) > 0) return formatDuration(set.durationSeconds!);
   if (set.weight <= 0) return `${set.reps} reps`;
   return `${set.weight} ${set.unit} × ${set.reps}`;
+}
+
+/** Floors and steps climbed on a stair machine: "40 étages · 600 marches". */
+export function formatClimb(set: {
+  floors?: number | null;
+  steps?: number | null;
+}): string {
+  const parts: string[] = [];
+  if ((set.floors ?? 0) > 0) {
+    parts.push(i18n.t("session.cardio.floorsValue", { count: set.floors! }));
+  }
+  if ((set.steps ?? 0) > 0) {
+    parts.push(i18n.t("session.cardio.stepsValue", { count: set.steps! }));
+  }
+  return parts.join(" · ");
 }
 
 /** Whether a set holds anything worth counting (summaries, history…). */
@@ -80,4 +119,13 @@ export const hasSetData = (s: {
   weight: number;
   reps: number;
   durationSeconds?: number | null;
-}) => s.weight > 0 || s.reps > 0 || (s.durationSeconds ?? 0) > 0;
+  distance?: number | null;
+  floors?: number | null;
+  steps?: number | null;
+}) =>
+  s.weight > 0 ||
+  s.reps > 0 ||
+  (s.durationSeconds ?? 0) > 0 ||
+  (s.distance ?? 0) > 0 ||
+  (s.floors ?? 0) > 0 ||
+  (s.steps ?? 0) > 0;

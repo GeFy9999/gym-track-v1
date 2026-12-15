@@ -19,6 +19,7 @@ services:
       - STRIPE_PRICE_ANNUAL=price_1UIdwcQp4s2w4be4p3MLChk3
       - STRIPE_PRICE_LIFETIME=price_1UIgvqQp4s2w4be4LwqMC7xV
       - REVENUECAT_WEBHOOK_SECRET=${REVENUECAT_WEBHOOK_SECRET}
+      - FIREBASE_SERVICE_ACCOUNT=${FIREBASE_SERVICE_ACCOUNT}
     volumes:
       - gymtrack-db:/app/data
   frontend:

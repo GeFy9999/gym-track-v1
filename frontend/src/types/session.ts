@@ -7,6 +7,11 @@ export type SetData = {
   type: string;
   // Timed exercises only (see utils/trackingType).
   durationSeconds?: number | null;
+  // Cardio sets: km or miles, from the set's unit (kg → km, lb → mi).
+  distance?: number | null;
+  // Stair machines: floors and steps climbed.
+  floors?: number | null;
+  steps?: number | null;
 };
 
 export type SessionExercise = {
@@ -20,6 +25,8 @@ export type SessionExercise = {
     // What a set records (see utils/trackingType); null = weight × reps.
     trackingType?: string | null;
     isCustom?: boolean;
+    // Its group — "Cardio" ones can choose what their sets log.
+    muscleGroup?: { name: string } | null;
   };
   sets: SetData[];
   supersetId: string | null;

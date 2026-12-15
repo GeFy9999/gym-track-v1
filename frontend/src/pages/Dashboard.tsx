@@ -3,6 +3,10 @@ import MuscleGroupsCards from "../components/dashboard/muscleGroupGrid";
 import WeekSummaryCard from "../components/dashboard/weekSummaryCard";
 import RecentActivity from "../components/dashboard/recentActivity";
 import { useState, useEffect, useRef } from "react";
+import {
+  markWorkoutFinished,
+  syncActivityReminders,
+} from "../lib/activityReminders";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Scale, ChevronRight, Check, ChevronDown } from "lucide-react";
@@ -147,6 +151,7 @@ export default function DashboardPage() {
         });
         if (!res.ok) return;
         const sessions = await res.json();
+        syncActivityReminders(sessions);
 
         const todayStart = new Date();
         todayStart.setHours(0, 0, 0, 0);
@@ -308,6 +313,12 @@ export default function DashboardPage() {
       title: t("dashboard.tour.exercises.title"),
       description: t("dashboard.tour.exercises.desc"),
       selector: "[data-tour='nav-exercices']",
+      tooltipPosition: "above" as const,
+    },
+    {
+      title: t("dashboard.tour.presets.title"),
+      description: t("dashboard.tour.presets.desc"),
+      selector: "[data-tour='nav-presets']",
       tooltipPosition: "above" as const,
     },
     {
@@ -553,6 +564,8 @@ export default function DashboardPage() {
             });
           }
         }
+
+        if (muscleGroups.length > 0) markWorkoutFinished();
 
         const exerciseDeltas: { exerciseName: string; delta: number; unit: string }[] =
           [];

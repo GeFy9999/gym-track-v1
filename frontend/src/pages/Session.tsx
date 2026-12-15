@@ -1,5 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useParams, useNavigate, useSearchParams } from "react-router-dom";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  useLocation,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   ChevronLeft,
@@ -16,6 +21,7 @@ import {
   getRestTimerSeconds,
   getRestTimerEnabled,
   getBarbellModeEnabled,
+  getDistanceUnit,
 } from "../utils/units";
 import { API_URL } from "../lib/api";
 import { getDateLocale } from "../i18n";
@@ -32,6 +38,13 @@ import { getDefaultBarWeight } from "../utils/plates";
 import { inferLoadingType, isLoadingType, type LoadingType } from "../utils/loadingType";
 import { useExerciseLoadingTypes } from "../hooks/useExerciseLoadingTypes";
 import { getTrackingType, type TrackingType } from "../utils/trackingType";
+import { useExerciseCardioMetrics } from "../hooks/useExerciseCardioMetrics";
+import {
+  CARDIO_GROUP,
+  defaultCardioMetrics,
+  type CardioMetric,
+  type ClimbField,
+} from "../utils/cardioMetrics";
 import type { WarmupSetPlan } from "../utils/warmup";
 import PRCelebration from "../components/session/PRCelebration";
 import Toast from "../components/Toast";
@@ -40,6 +53,20 @@ import ExerciseReorderList from "../components/session/ExerciseReorderList";
 import ExerciseCard from "../components/session/ExerciseCard";
 import AddExercisePanel from "../components/session/AddExercisePanel";
 import ExerciseSuggestions from "../components/session/ExerciseSuggestions";
+import {
+  friendsInSessionEnabled,
+  inUnit,
+  type FriendRecord,
+} from "../components/session/FriendsOnExercise";
+import { useLiveEvent } from "../lib/live";
+import PresetSuggestion, {
+  useSuggestedHubPreset,
+} from "../components/session/PresetSuggestion";
+import {
+  addHubPreset,
+  hubPresetName,
+  type HubPreset,
+} from "../lib/presetHub";
 import SupersetModal from "../components/session/SupersetModal";
 import NoteModal from "../components/session/NoteModal";
 import DeleteExerciseModal from "../components/session/DeleteExerciseModal";
@@ -59,6 +86,7 @@ import { cachedJson } from "../lib/cachedFetch";
 import { useOnlineStatus } from "../hooks/useOnlineStatus";
 import { FullPageSpinner } from "../components/Spinner";
 import { markExercisesFinished } from "../utils/finishedExercises";
+import { touchWorkoutActivity } from "../lib/activityReminders";
 import type {
   SetData,
   SessionExercise,
@@ -73,6 +101,14 @@ const getSupersetColor = (supersetId: string) => {
   let hash = 0;
   for (const char of supersetId) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
   return SUPERSET_COLORS[hash % SUPERSET_COLORS.length];
+};
+
+const currentUserId = () => {
+  try {
+    return JSON.parse(localStorage.getItem("user") ?? "null")?.id ?? "";
+  } catch {
+    return "";
+  }
 };
 
 export default function SessionPage() {
@@ -127,6 +163,8 @@ export default function SessionPage() {
   const loadingTypesEnabled = getBarbellModeEnabled() && isPro;
   const { loadingTypeOverrides, fetchLoadingTypes, saveLoadingType } =
     useExerciseLoadingTypes();
+  const { cardioMetricOverrides, fetchCardioMetrics, saveCardioMetrics } =
+    useExerciseCardioMetrics();
 
   const { isTracked, fetchTracked, toggleTracked } = useTrackedExercises();
   const {
@@ -221,6 +259,54 @@ export default function SessionPage() {
     t("presets.defaultName"),
   );
   const [showPresetPicker, setShowPresetPicker] = useState(false);
+  const suggestedPreset = useSuggestedHubPreset(session?.muscleGroup ?? null);
+
+  // Friends' best weight on each exercise of the session, shown on the
+  // cards (setting in Settings). Refreshed live when a friend trains.
+  const [friendRecords, setFriendRecords] = useState<
+    Record<string, FriendRecord[]>
+  >({});
+  const exerciseIdsKey = session
+    ? [...new Set(session.sessionExercises.map((se) => se.exercise.id))]
+        .sort()
+        .join(",")
+    : "";
+  const loadFriendRecords = useCallback(() => {
+    if (!exerciseIdsKey || !friendsInSessionEnabled()) return;
+    const viewerUnit = getWeightUnit();
+    cachedJson<{ exerciseId: string; friends: FriendRecord[] }[]>(
+      `/friends/records?exerciseIds=${encodeURIComponent(exerciseIdsKey)}`,
+      { cacheKey: "friends-records" },
+    )
+      .then(({ data }) => {
+        const byExercise: Record<string, FriendRecord[]> = {};
+        for (const entry of data) {
+          // Sorted here, in one unit: friends may log in kg or lb.
+          byExercise[entry.exerciseId] = [...entry.friends].sort(
+            (a, b) =>
+              inUnit(b.weight, b.unit, viewerUnit) -
+              inUnit(a.weight, a.unit, viewerUnit),
+          );
+        }
+        setFriendRecords(byExercise);
+      })
+      .catch(() => {});
+  }, [exerciseIdsKey]);
+  useEffect(() => {
+    loadFriendRecords();
+  }, [loadFriendRecords]);
+  useLiveEvent("profile", (data) => {
+    if (data.userId !== currentUserId()) loadFriendRecords();
+  });
+
+  // Opened from the presets hub's "start a workout": load that preset into
+  // the session once both are known, then forget it (a reload mustn't
+  // apply it again).
+  const location = useLocation();
+  const presetToApply = useRef<string | null>(
+    (location.state as { applyPresetId?: string } | null)?.applyPresetId ??
+      null,
+  );
 
   const runPresetAction = async (
     action: () => Promise<unknown>,
@@ -234,6 +320,37 @@ export default function SessionPage() {
       showToast(t("presets.saveError"));
     }
   };
+
+  // The ready-made preset suggested in an empty session: added to the
+  // user's presets, then loaded into the session like any of theirs.
+  const loadSuggestedPreset = (preset: HubPreset) => {
+    if (!isOnline || (session && isLocalId(session.id))) {
+      showToast(t("offline.needsConnection"));
+      return;
+    }
+    runPresetAction(
+      async () =>
+        sessionPresets.switchToNew(await addHubPreset(preset, t)),
+      t("presets.switched", { name: hubPresetName(preset, t) }),
+    );
+  };
+
+  useEffect(() => {
+    const id = presetToApply.current;
+    if (!id || !session || !sessionPresets.loaded || sessionPresets.busy) return;
+    presetToApply.current = null;
+    navigate(`${location.pathname}${location.search}`, {
+      replace: true,
+      state: null,
+    });
+    const preset = sessionPresets.presets.find((p) => p.id === id);
+    if (!preset || sessionPresets.activePreset?.id === preset.id) return;
+    runPresetAction(
+      () => sessionPresets.switchTo(preset),
+      t("presets.switched", { name: preset.name }),
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session, sessionPresets.loaded, sessionPresets.presets]);
 
   // Actions that only make sense against the server (they reshape several
   // records at once): explain instead of failing silently when offline.
@@ -269,6 +386,17 @@ export default function SessionPage() {
       return "WEIGHT_REPS";
     }
     return tracking;
+  };
+
+  // Cardio exercises logged in reps or time (boxing, running, rowing…) let
+  // the user pick what their sets log instead: a count, a distance, a
+  // time, the pace. null for any other exercise.
+  const getCardioMetrics = (se: SessionExercise): CardioMetric[] | null => {
+    const groupName = se.exercise.muscleGroup?.name ?? session?.muscleGroup;
+    if (groupName !== CARDIO_GROUP) return null;
+    const override = cardioMetricOverrides[se.exercise.id];
+    if (override) return override;
+    return defaultCardioMetrics(se.exercise.name, getTrackingType(se.exercise));
   };
 
   const getBarWeight = (sessionExerciseId: string) =>
@@ -352,6 +480,7 @@ export default function SessionPage() {
     fetchPersonalRecords();
     fetchExerciseNotes();
     fetchLoadingTypes();
+    fetchCardioMetrics();
   }, [sessionId]);
 
   // Once every queued offline write has synced, refetch so temporary
@@ -470,6 +599,7 @@ export default function SessionPage() {
                     loadingType: exercise.loadingType,
                     trackingType: exercise.trackingType,
                     isCustom: exercise.isCustom,
+                    muscleGroup: exercise.muscleGroup,
                   },
                   sets: [],
                   supersetId: null,
@@ -498,6 +628,9 @@ export default function SessionPage() {
       ...(lastSet?.durationSeconds
         ? { durationSeconds: lastSet.durationSeconds }
         : {}),
+      ...(lastSet?.distance ? { distance: lastSet.distance } : {}),
+      ...(lastSet?.floors ? { floors: lastSet.floors } : {}),
+      ...(lastSet?.steps ? { steps: lastSet.steps } : {}),
     };
 
     const tempId = `temp-${crypto.randomUUID()}`;
@@ -587,6 +720,7 @@ export default function SessionPage() {
 
   const toggleSetCompleted = (set: SetData, se: SessionExercise) => {
     const nextCompleted = !set.completed;
+    if (nextCompleted) touchWorkoutActivity();
 
     setSession((prev) => {
       if (!prev) return prev;
@@ -691,6 +825,9 @@ export default function SessionPage() {
       reps?: number;
       type?: string;
       durationSeconds?: number;
+      distance?: number;
+      floors?: number;
+      steps?: number;
     },
   ) => {
     // Optimistic update first for instant UI feedback
@@ -741,6 +878,36 @@ export default function SessionPage() {
           ...s,
           sets: s.sets.map((st) =>
             st.id === setId ? { ...st, durationSeconds } : st,
+          ),
+        })),
+      };
+    });
+  };
+
+  const setLocalClimb = (setId: string, field: ClimbField, value: number) => {
+    setSession((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        sessionExercises: prev.sessionExercises.map((s) => ({
+          ...s,
+          sets: s.sets.map((st) =>
+            st.id === setId ? { ...st, [field]: value } : st,
+          ),
+        })),
+      };
+    });
+  };
+
+  const setLocalDistance = (setId: string, distance: number) => {
+    setSession((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        sessionExercises: prev.sessionExercises.map((s) => ({
+          ...s,
+          sets: s.sets.map((st) =>
+            st.id === setId ? { ...st, distance } : st,
           ),
         })),
       };
@@ -1046,12 +1213,19 @@ export default function SessionPage() {
 
         {!isEditMode &&
           session.sessionExercises.map((se, seIndex) => {
-            const trackingType = getEffectiveTrackingType(se);
+            const cardioMetrics = getCardioMetrics(se);
+            // A cardio exercise's own picker replaces the loading type.
+            const trackingType: TrackingType = cardioMetrics
+              ? cardioMetrics.includes("TIME")
+                ? "TIME"
+                : "REPS"
+              : getEffectiveTrackingType(se);
             // No loading type for a timed exercise. A bodyweight one left
             // on its default shows "Bodyweight" on its chip — picking a
             // loading type there brings the weight input back (added
             // weight, assistance…).
-            const loadingType: LoadingType | null = !loadingTypesEnabled
+            const loadingType: LoadingType | null =
+              !loadingTypesEnabled || cardioMetrics
               ? null
               : trackingType === "TIME"
                 ? null
@@ -1077,10 +1251,27 @@ export default function SessionPage() {
               <ExerciseCard
                 key={se.id}
                 se={se}
+                friends={readOnly ? undefined : friendRecords[se.exercise.id]}
                 seIndex={seIndex}
                 totalExercises={session.sessionExercises.length}
                 loadingType={loadingType}
                 trackingType={trackingType}
+                cardioMetrics={cardioMetrics}
+                isCardioMetricsOverridden={
+                  se.exercise.id in cardioMetricOverrides
+                }
+                distanceUnit={getDistanceUnit()}
+                onSaveCardioMetrics={(metrics) =>
+                  saveCardioMetrics(se.exercise.id, metrics)
+                }
+                onLocalDistanceChange={setLocalDistance}
+                onLocalClimbChange={setLocalClimb}
+                onCommitClimb={(setId, field, value) =>
+                  updateSet(setId, { [field]: value })
+                }
+                onCommitDistance={(setId, distance) =>
+                  updateSet(setId, { distance })
+                }
                 barWeight={barWeight}
                 unit={unit}
                 readOnly={readOnly}
@@ -1164,7 +1355,21 @@ export default function SessionPage() {
         )}
       </div>
 
-      {isEmpty && suggestions.length > 0 && !readOnly && !editingPast && (
+      {isEmpty && !readOnly && !editingPast && suggestedPreset.preset && (
+        <PresetSuggestion
+          preset={suggestedPreset.preset}
+          busy={sessionPresets.busy}
+          onLoad={loadSuggestedPreset}
+        />
+      )}
+
+      {/* Only when there's no preset to suggest (offline, nothing cached). */}
+      {isEmpty &&
+        suggestions.length > 0 &&
+        !readOnly &&
+        !editingPast &&
+        suggestedPreset.loaded &&
+        !suggestedPreset.preset && (
         <ExerciseSuggestions
           muscleGroup={session.muscleGroup}
           suggestions={suggestions}

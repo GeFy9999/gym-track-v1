@@ -23,6 +23,7 @@ const MUSCLE_GROUP_SLUGS: Record<string, string> = {
   Trapeze: "traps",
   Legs: "legs",
   Abdominaux: "abs",
+  Cardio: "cardio",
 };
 
 export function getMuscleGroupLabel(name: string, t: TFunction): string {

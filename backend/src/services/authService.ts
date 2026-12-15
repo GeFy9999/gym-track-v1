@@ -22,6 +22,7 @@ const toPublicUser = (user: {
   name: string;
   recoveryEmail: string | null;
   weightUnit: string;
+  distanceUnit: string | null;
   restTimerSeconds: number;
   restTimerEnabled: boolean;
   barbellModeEnabled: boolean;
@@ -42,6 +43,7 @@ const toPublicUser = (user: {
   name: user.name,
   recoveryEmail: user.recoveryEmail,
   weightUnit: user.weightUnit,
+  distanceUnit: user.distanceUnit ?? (user.weightUnit === "kg" ? "km" : "mi"),
   restTimerSeconds: user.restTimerSeconds,
   restTimerEnabled: user.restTimerEnabled,
   barbellModeEnabled: user.barbellModeEnabled,
@@ -247,6 +249,10 @@ export const updateRecoveryEmail = async (
     where: { id: userId },
     data: { recoveryEmail },
   });
+};
+
+export const updateDistanceUnit = async (userId: string, distanceUnit: string) => {
+  await prisma.user.update({ where: { id: userId }, data: { distanceUnit } });
 };
 
 export const updateWeightUnit = async (userId: string, weightUnit: string) => {
