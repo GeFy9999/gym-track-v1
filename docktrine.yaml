@@ -1,13 +1,17 @@
-# Takes over gymstrack/prod, imported from stack gymstrack on tor-prd1.zeptile.software (local), Portainer https://docker.prd1-tor.zeptile.software.
-# docktrine.compose.yml is the stack as it ran, with images built from this repo.
+# docktrine.compose.yml is the stack, with images built from this repo.
 app: gymstrack
 compose: docktrine.compose.yml
+# The exposed service also gets the secrets, so it's the backend. The
+# frontend's labels in the compose file claim gymstrack.com for it.
+expose:
+  service: backend
+  port: 3000
 
 environments:
   prod:
-    node: prd1-tor
-    # Backs up the volumes first whenever the images change, starting with
-    # the first deploy, which replaces what was imported
+    node: prd2-tor
+    hostnames: [gymstrack.com, api.gymstrack.com]
+    # Backs up the volumes first whenever the images change
     backup:
       before: upgrade
     secrets: [FIREBASE_SERVICE_ACCOUNT, GOOGLE_CLIENT_SECRET, JWT_SECRET, RESEND_API_KEY, REVENUECAT_WEBHOOK_SECRET, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET]

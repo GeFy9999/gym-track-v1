@@ -3,8 +3,7 @@ services:
     build: ./backend
     container_name: gym-track-backend
     restart: always
-    ports:
-      - "8956:3000"
+    # No published ports: only the node's ingress reaches the containers
     environment:
       - CORS_ORIGIN=https://gymstrack.com,https://localhost,capacitor://localhost
       - DATABASE_URL=file:/app/data/dev.db
@@ -26,9 +25,20 @@ services:
     build: ./frontend
     container_name: gym-track-frontend
     restart: always
-    ports:
-      - "8955:80"
+    networks: [default, docktrine]
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: docktrine
+      traefik.http.routers.gymstrack-web.rule: Host(`gymstrack.com`)
+      traefik.http.routers.gymstrack-web.entrypoints: web
+      # Above the route Docktrine makes for both hostnames
+      traefik.http.routers.gymstrack-web.priority: "10000"
+      traefik.http.routers.gymstrack-web.service: gymstrack-web
+      traefik.http.services.gymstrack-web.loadbalancer.server.port: "80"
 volumes:
   gymtrack-db:
     name: gymtrack-db
+    external: true
+networks:
+  docktrine:
     external: true
