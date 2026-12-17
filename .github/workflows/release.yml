@@ -67,7 +67,7 @@ jobs:
   deploy-web:
     needs: version
     if: github.event_name == 'push' || inputs.deploy_web
-    # amd64 like the prd1-tor node, so images build natively, no emulation
+    # amd64 like the prd2-tor node, so images build natively, no emulation
     runs-on: ubuntu-24.04
     env:
       DOCKTRINE_API_URL: ${{ secrets.DOCKTRINE_API_URL }}

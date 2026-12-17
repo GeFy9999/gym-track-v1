@@ -38,8 +38,10 @@ import { pricingRouter } from "./controllers/pricingController.js";
 
 export const app = express();
 
-// Trust the reverse proxy (Docker / hosting)
-app.set("trust proxy", 1);
+// Trust the proxies in front of the app (the load balancer and the node's
+// ingress), which all connect from private addresses. req.ip is then the
+// visitor's own address, which the rate limits and local prices rely on.
+app.set("trust proxy", ["loopback", "linklocal", "uniquelocal"]);
 
 const allowedOrigins = (
   process.env.CORS_ORIGIN || "http://localhost:5173"
