@@ -25,10 +25,11 @@ services:
     build: ./frontend
     container_name: gym-track-frontend
     restart: always
-    networks: [default, docktrine]
+    # No networks: Docktrine adds the environment's own, where the node's
+    # ingress reaches it
     labels:
       traefik.enable: "true"
-      traefik.docker.network: docktrine
+      traefik.docker.network: docktrine-gymstrack-prod
       traefik.http.routers.gymstrack-web.rule: Host(`gymstrack.com`)
       traefik.http.routers.gymstrack-web.entrypoints: web
       # Above the route Docktrine makes for both hostnames
@@ -38,7 +39,4 @@ services:
 volumes:
   gymtrack-db:
     name: gymtrack-db
-    external: true
-networks:
-  docktrine:
     external: true
