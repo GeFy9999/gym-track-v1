@@ -15,3 +15,12 @@ environments:
     backup:
       before: upgrade
     secrets: [FIREBASE_SERVICE_ACCOUNT, GOOGLE_CLIENT_SECRET, JWT_SECRET, RESEND_API_KEY, REVENUECAT_WEBHOOK_SECRET, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET]
+    http:
+      firewall:
+        exclusions:
+          # OWASP CRS 911100 only allows GET, HEAD, POST and OPTIONS. The API
+          # also takes PUT, PATCH and DELETE (editing sets, finishing and
+          # deleting sessions...); blocked with a 403, they stuck the app's
+          # offline queue on "Synchronisation..." forever.
+          - rule: 911100
+            path: /api/
