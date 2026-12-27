@@ -24,3 +24,9 @@ environments:
           # offline queue on "Synchronisation..." forever.
           - rule: 911100
             path: /api/
+          # OWASP CRS 943110 takes any parameter named "sessionId" sent from
+          # another domain for session fixation. Here it's a workout's ID, in
+          # the body the app (gymstrack.com, https://localhost on Android)
+          # posts to api.gymstrack.com to add an exercise.
+          - rule: 943110
+            path: /api/session-exercises
